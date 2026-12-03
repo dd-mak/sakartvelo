@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sakartvelo · ქუჩების ატლასი</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="brand"><b>Sakartvelo</b><span data-i="atlas">ქუჩების ატლასი</span></div><button id="language" type="button" lang="en">English</button></header>
+<main>
+<aside>
+<h1 data-i="title">გზები და ქუჩები</h1>
+<p data-i="intro">გამოიკვლიეთ ქუჩების ქსელი და მონაცემთა დაფარვა.</p>
+<label for="place" data-i="area">საკვლევი არეალი</label>
+<select id="place"><option value="tbilisi" data-i="tbilisi">თბილისი</option><option value="batumi" data-i="batumi">ბათუმი</option><option value="kutaisi" data-i="kutaisi">ქუთაისი</option><option value="sokhumi" data-i="sokhumi">სოხუმი</option><option value="tskhinvali" data-i="tskhinvali">ცხინვალი</option><option value="custom" data-i="custom">რუკის ხილული არეალი</option></select>
+<button id="load" class="primary" type="button" data-i="load">მონაცემების ჩატვირთვა</button>
+<p id="status" role="status"></p>
+<label for="mode" data-i="color">რუკის ფერები</label>
+<select id="mode"><option value="kind" data-i="kind">გზის კლასი</option><option value="surface" data-i="surface">საფარი</option><option value="speed" data-i="speed">სიჩქარის ლიმიტი</option><option value="lighting" data-i="lighting">განათება</option></select>
+<label for="filter" data-i="filter">ფილტრი</label><select id="filter"></select>
+<div id="legend" class="legend"></div>
+<label class="check"><input id="rail" type="checkbox" checked><span data-i="rail">რკინიგზა</span></label>
+<h2 data-i="metrics">ქსელის მაჩვენებლები</h2>
+<dl id="stats"></dl>
+<div class="exports"><button id="geojson" type="button" disabled>GeoJSON</button><button id="csv" type="button" disabled>CSV</button></div>
+<h2 data-i="walk">ფეხით მისადგომობა · 800 მ</h2><p data-i="walkText"></p><dl id="walking"></dl>
+<h2 data-i="comparison">არეალების შედარება</h2>
+<div class="table"><table><thead><tr><th data-i="area">საკვლევი არეალი</th><th data-i="length">გზები (კმ)</th><th data-i="junctions">კვანძები</th></tr></thead><tbody id="comparison"></tbody></table></div>
+</aside>
+<section class="workspace">
+<div id="map" aria-label="Sakartvelo map"></div>
+<div class="notes">
+<details open><summary data-i="method">მეთოდოლოგია</summary><p data-i="methodText"></p><p><a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a></p></details>
+<details><summary data-i="principles">ქუჩის დიზაინის პრინციპები</summary><ul><li data-i="safe"></li><li data-i="access"></li><li data-i="connected"></li></ul></details>
+</div>
+</section>
+</main>
+</body>
+</html>
