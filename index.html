@@ -307,7 +307,7 @@ function feat(e){const t=e.tags||{};let c=t.highway;if(!c||!e.geometry)return;c=
  return{type:'Feature',geometry:{type:'LineString',coordinates:co},properties:{id:e.id,cls:c,hw:t.highway,tg:c==='track'?(/^grade[1-5]$/.test(t.tracktype)?'g'+t.tracktype.slice(5):'none'):'na',name:t.name||'',ref:t.ref||'',surface:su||'',sc:!su?'unknown':PAVED.has(su)?'paved':'unpaved',speed:sp,sp:spBin(sp),lit:['yes','no'].includes(t.lit)?t.lit:'unk',km:+km(co).toFixed(3)}}}
 function ingest(els){const out=[];for(const e of els){if(DB.has(e.id))continue;const f=feat(e);if(f){DB.set(e.id,f);out.push(f)}}return out}
 const hw=l=>`way["highway"~"^(${l.flatMap(x=>x==='path'?['path','footway','cycleway','pedestrian','steps','bridleway']:x==='residential'?['residential','living_street']:x==='unclassified'?['unclassified','road']:[x,x+'_link']).join('|')})$"]`;
-let ep=0,LASTERR='';async function ovp(q){let last;for(let i=0;i<3;i++){const u=OVP[(ep+i)%OVP.length];try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(18000):undefined});
+let ep=0,LASTERR='';async function ovp(q){let last;for(let i=0;i<3;i++){const u=OVP[(ep+i)%OVP.length];try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(90000):undefined});
   if(r.ok){const tx=await r.text();BYTES+=tx.length;const j=JSON.parse(tx);if(j.remark||!Array.isArray(j.elements))throw Error('server: '+String(j.remark||'Invalid elements').slice(0,100));ep=(ep+i)%OVP.length;return j.elements}last='HTTP '+r.status}catch(e){last=e.message||String(e)}
   LASTERR=last;await new Promise(r=>setTimeout(r,1500*(i+1)))}throw Error(last)}
 const AREA='area(id:3600028699)->.a;';
@@ -334,14 +334,18 @@ async function loadStatic(t){
   return staticOK[t]=true;
  }catch(error){console.error(error);return false}
 }
-const srcNote=()=>{$('#src').textContent=!FORCELIVE&&META&&staticOK[1]?t('srcSnapshot').replace('{date}',META.updated):t('srcLive')};
+const srcNote=()=>{if(livePartial){$('#src').textContent='Partial coverage · bundled study windows and available live road groups';return}$('#src').textContent=!FORCELIVE&&META&&staticOK[1]?t('srcSnapshot').replace('{date}',META.updated):t('srcLive')};
 async function pool(jobs,n,fn){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<jobs.length)await fn(jobs[i++])}))}
 function grid(s){const c=[];for(let x=BOUNDS[0][0];x<BOUNDS[1][0];x+=s)for(let y=BOUNDS[0][1];y<BOUNDS[1][1];y+=s)c.push([+y.toFixed(3),+x.toFixed(3),+(y+s).toFixed(3),+(x+s).toFixed(3)]);return c}
+async function loadBundledAreas(){const areas=['tbilisi','batumi','kutaisi','sokhumi','tskhinvali'];let loaded=0;await Promise.allSettled(areas.map(async name=>{const response=await fetch('data/'+name+'.json.gz',{signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error(name+' HTTP '+response.status);const bytes=await response.arrayBuffer();let payload;try{payload=JSON.parse(new TextDecoder().decode(bytes))}catch{payload=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()}const ways=payload.elements.filter(e=>e.type==='way'&&e.tags?.highway&&Array.isArray(e.geometry)&&e.geometry.every(g=>g&&Number.isFinite(g.lon)&&Number.isFinite(g.lat)));ingest(ways);loaded++;render()}));return loaded}
+let liveNationalComplete=false,livePartial=false;
 async function loadMain(){
  busy++;status(t('stLoadingMainShort'),t('stReadingSnapshot'),10);
  try{
-  if(!(await loadStatic(1))||!(await loadStatic(2)))throw Error('National snapshot unavailable');
-  srcNote();render();status(t('stMainLoaded'),t('stSnapshot')+' '+META.updated+' · '+DB.size.toLocaleString()+' '+t('segments'),100);
+  if((await loadStatic(1))&&(await loadStatic(2))){srcNote();render();status(t('stMainLoaded'),t('stSnapshot')+' '+META.updated+' · '+DB.size.toLocaleString()+' '+t('segments'),100);return}
+  livePartial=true;FORCELIVE=true;const bundled=await loadBundledAreas();$('#src').textContent=bundled?'Bundled city study windows · national live loading':'National snapshot missing · trying live OpenStreetMap';status('Loading national roads',bundled?bundled+' bundled study windows available':'Contacting OpenStreetMap',25);
+  let done=0;for(const classes of [['motorway','trunk','primary'],['secondary'],['tertiary']]){try{const rows=await ovp(countryQ(classes));if(!rows.length)throw Error('Empty road response');const fresh=rows.map(feat).filter(Boolean);if(!fresh.length)throw Error('No valid geometry');for(const [id,f] of DB)if(classes.includes(f.properties.cls))DB.delete(id);for(const f of fresh)DB.set(f.properties.id,f);done++;render();status('Loading national roads',done+' / 3 road groups',25+done*20)}catch(error){console.error(error)}}
+  liveNationalComplete=done===3;livePartial=!liveNationalComplete;$('#src').textContent=liveNationalComplete?'Main roads · live OpenStreetMap; local roads may be bundled study windows':'Partial coverage · available bundled study windows and live road groups only';status(liveNationalComplete?'National main roads loaded':'Partial road coverage',DB.size.toLocaleString()+' mapped ways · '+done+'/3 national road groups',100);
  }catch(error){console.error(error);status('Unable to open the national snapshot',error.message,100)}
  finally{busy--}
 }
@@ -353,7 +357,7 @@ async function loadView(){
  localsPending=(async()=>{
   status(t('stLoadingLocal'),t('stReadingSnapshot'),20);
   if(await loadStatic(3)){srcNote();render();status(t('stLocalLoaded'),t('stSnapshot')+' '+META.updated+' · '+mb(),100)}
-  else status(t('stBusy'),t('stPanRetry'),100);
+  else{const b=map.getBounds(),box=[Math.max(b.getSouth(),40.90),Math.max(b.getWest(),39.85),Math.min(b.getNorth(),43.66),Math.min(b.getEast(),46.78)];if(box[0]>=box[2]||box[1]>=box[3])return;const key=box.map(v=>v.toFixed(2)).join(',');if(cells.has(key))return;try{const rows=await ovp(cellQ(TIERS[3],box));ingest(rows);cells.add(key);render();$('#src').textContent='Local roads · live visible area and bundled study windows; not full national local-road coverage';status('Local roads loaded',rows.length.toLocaleString()+' returned ways',100)}catch(error){status('Local roads unavailable','Existing roads retained · pan to retry',100)}}
  })().finally(()=>{localsPending=null});
  return localsPending;
 }
@@ -444,7 +448,8 @@ $('#historyMetric').onchange=paintHistory;$('#historyClass').onchange=paintHisto
 
 // ---------- map ----------
 const fallback=()=>({version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':DARK?'#000000':'#eeeeee'}}]});
-const map=new maplibregl.Map({container:'map',style:STY(),bounds:BOUNDS,fitBoundsOptions:{padding:30},attributionControl:{compact:true}});
+const map=new maplibregl.Map({container:'map',style:STY(),bounds:BOUNDS,fitBoundsOptions:{padding:30},attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false,touchPitch:false,keyboard:true,maxPitch:0,minPitch:0,bearing:0});
+map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();map.dragRotate.disable();
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right');
 map.addControl({onAdd(){const e=document.createElement('div');e.className='maplibregl-ctrl lg';e.id='lg';return e},onRemove(){}},'bottom-right');
 map.addControl({onAdd(){const e=document.createElement('div');e.className='maplibregl-ctrl lg';e.id='cityKey';e.style.display='none';return e},onRemove(){}},'bottom-right');
@@ -497,11 +502,11 @@ function setup(){
  setupCity();setupSyntax();setupMetro();for(const k of ['razed','abandoned','disused','active']){map.moveLayer('rail-casing-'+k);map.moveLayer('rail-'+k);if(k!=='active'){map.setPaintProperty('rail-casing-'+k,'line-opacity',0);map.setPaintProperty('rail-'+k,'line-width',['interpolate',['linear'],['zoom'],5,.7,10,1.2,16,2.2]);map.setPaintProperty('rail-'+k,'line-opacity',.65)}}map.moveLayer("rail-active-inset");recolor()}
 async function drawBoundary(){
  try{
-  const outline=await reportJSON('boundary.geojson');
+  let outline;try{outline=await reportJSON('boundary.geojson')}catch{const response=await fetch('https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GEO/ADM0/geoBoundaries-GEO-ADM0.geojson',{signal:AbortSignal.timeout(25000)});if(!response.ok)throw Error('Boundary HTTP '+response.status);outline=await response.json()}if(!['FeatureCollection','Feature','Polygon','MultiPolygon'].includes(outline?.type))throw Error('Invalid national boundary');
   if(!map.getSource('georgia-boundary'))map.addSource('georgia-boundary',{type:'geojson',data:outline,attribution:'geoBoundaries · CC BY-SA 2.0'});
   
-  if(!map.getLayer('georgia-outline'))map.addLayer({id:'georgia-outline',source:'georgia-boundary',type:'line',paint:{'line-color':DARK?'#a5b4ca':'#52677e','line-width':0.85,'line-opacity':.9}},'r-motorway');
- }catch(error){console.error(error)}
+  if(!map.getLayer('georgia-outline'))map.addLayer({id:'georgia-outline',source:'georgia-boundary',type:'line',paint:{'line-color':DARK?'#c2c2c2':'#666666','line-width':0.85,'line-opacity':.9}},'r-motorway');
+ }catch(error){console.error(error);$('#base-status').textContent='National boundary unavailable · retry by reloading'}
 }
 let baseTimer;let baseFailed=false;function baseFallback(){if(baseFailed)return;baseFailed=true;clearTimeout(baseTimer);map.setStyle(fallback(),{diff:false});$('#base-status').textContent=LANG==='ka'?'ფონური რუკა მიუწვდომელია':'Basemap unavailable · overlays remain available';}function startBaseTimer(){clearTimeout(baseTimer);baseTimer=setTimeout(()=>{if(!map.getLayer('r-motorway'))baseFallback()},15000)}startBaseTimer();map.on('error',e=>{const msg=String(e.error?.message||'');if(!baseFailed&&(/403|401|Failed to fetch|NetworkError/i.test(msg))&&(!e.sourceId||!['roads','rail','city-grid','city-syntax','metro','georgia-boundary','fresh'].includes(e.sourceId)))baseFallback()});
 map.on('style.load',()=>{clearTimeout(baseTimer);if(DARK){for(const l of map.getStyle().layers){if(l.type==='background')map.setPaintProperty(l.id,'background-color','#000000');else if(l.type==='fill'&&/landcover|landuse|park|background/i.test(l.id))map.setPaintProperty(l.id,'fill-color','#111111');}}setup();drawBoundary();if(!started){started=true;lock();loadMain()}});
@@ -530,7 +535,7 @@ applyStatic();updLangBtns();buildCls();
 // Railway geometry is requested only after a category is enabled.
 async function loadRail(){if(railDone||railPending||!railSelected.size)return;railFailed=false;railUI();$('#railStatus').textContent=t('stLoadingRail');busy++;
  railPending=(async()=>{try{
-  RAIL=await reportJSON('rail.geojson');RAIL.features=RAIL.features.filter(f=>f.properties.railway!=='subway'&&f.properties.kind!=='metro');
+  try{RAIL=await reportJSON('rail.geojson')}catch{const rows=await ovp('[out:json][timeout:75];'+AREA+'(way["railway"~"^(rail|narrow_gauge|disused|abandoned|razed)$"](area.a);way["disused:railway"~"^(rail|narrow_gauge)$"](area.a);way["abandoned:railway"~"^(rail|narrow_gauge)$"](area.a);way["razed:railway"~"^(rail|narrow_gauge)$"](area.a););out tags geom;');RAIL={type:'FeatureCollection',features:rows.filter(e=>e.geometry?.length>1&&railKind(e.tags||{})).map(e=>{const coordinates=e.geometry.map(g=>[g.lon,g.lat]);return {type:'Feature',geometry:{type:'LineString',coordinates},properties:{...e.tags,id:e.id,kind:railKind(e.tags||{}),km:km(coordinates)}}})};if(!RAIL.features.length)throw Error('No rail geometry')}RAIL.features=RAIL.features.filter(f=>f.properties.railway!=='subway'&&f.properties.kind!=='metro');
   for(const f of RAIL.features){
    f.properties.gaugeGroup=railBucket(f.properties,'gauge');
    f.properties.electricGroup=railBucket(f.properties,'electrified');
