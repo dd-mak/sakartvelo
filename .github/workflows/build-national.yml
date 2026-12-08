@@ -1,0 +1,42 @@
+name: Build national map datasets
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - build_national.py
+      - .github/workflows/build-national.yml
+permissions:
+  contents: write
+concurrency:
+  group: national-snapshot
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install osmium
+      - name: Download Georgia OSM extract and boundary
+        run: |
+          curl --fail --location --retry 3 https://download.geofabrik.de/asia/georgia-latest.osm.pbf -o /tmp/georgia.osm.pbf
+          mkdir -p data
+          curl --fail --location --retry 3 'https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GEO/ADM0/geoBoundaries-GEO-ADM0.geojson' -o data/boundary.geojson
+          python -c 'import json; x=json.load(open("data/boundary.geojson")); assert x["type"]=="FeatureCollection" and x["features"]'
+      - name: Build and validate snapshots
+        run: |
+          python build_national.py /tmp/georgia.osm.pbf
+          python -c 'import json,pathlib; p=pathlib.Path("data"); m=json.loads((p/"meta.json").read_text()); assert all(m["files"][str(i)] for i in (1,2,3)); assert all(json.loads((p/f).read_text())["features"] for fs in m["files"].values() for f in fs)'
+      - name: Publish validated snapshots
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish validated national OSM snapshots"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
