@@ -22,9 +22,17 @@ jobs:
       - run: pip install osmium
       - name: Download Georgia OSM extract and boundary
         run: |
-          curl --fail --location --retry 3 https://download.geofabrik.de/asia/georgia-latest.osm.pbf -o /tmp/georgia.osm.pbf
+          curl --fail --location --retry 3 https://download.geofabrik.de/europe/georgia-latest.osm.pbf -o /tmp/georgia.osm.pbf
           mkdir -p data
-          curl --fail --location --retry 3 'https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GEO/ADM0/geoBoundaries-GEO-ADM0.geojson' -o data/boundary.geojson
+          python - <<'PY'
+          import json, urllib.request
+          api='https://www.geoboundaries.org/api/current/gbOpen/GEO/ADM0/'
+          with urllib.request.urlopen(api,timeout=60) as r: meta=json.load(r)
+          with urllib.request.urlopen(meta['gjDownloadURL'],timeout=120) as r: data=json.load(r)
+          assert data['type']=='FeatureCollection' and data['features']
+          with open('data/boundary.geojson','w') as f: json.dump(data,f,separators=(',',':'))
+          PY
+          test "$(wc -c </tmp/georgia.osm.pbf)" -gt 10000000
           python -c 'import json; x=json.load(open("data/boundary.geojson")); assert x["type"]=="FeatureCollection" and x["features"]'
       - name: Build and validate snapshots
         run: |
