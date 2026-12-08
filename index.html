@@ -303,7 +303,7 @@ let S={cls:new Set(CLS.map(c=>c[0]).filter(k=>!OFF.includes(k))),local:false},TH
 const km=a=>{let d=0;for(let i=1;i<a.length;i++){const[x1,y1]=a[i-1],[x2,y2]=a[i],p=Math.PI/180,h=Math.sin((y2-y1)*p/2)**2+Math.cos(y1*p)*Math.cos(y2*p)*Math.sin((x2-x1)*p/2)**2;d+=12742*Math.asin(Math.sqrt(h))}return d};
 const spBin=s=>s==null||!Number.isFinite(+s)||+s<=0?'none':s<=30?'a':s<=50?'b':s<=70?'c':'d';
 function feat(e){const t=e.tags||{};let c=t.highway;if(!c||!e.geometry)return;c=c.replace('_link','');c=HW[c]||c;if(!(c in CI))return;
- const co=e.geometry.map(g=>[+g.lon.toFixed(5),+g.lat.toFixed(5)]);if(co.length<2)return;const raw=String(t.maxspeed||'').trim(),ms=raw.match(/^(\d+(?:\.\d+)?)\s*(km\/h|kph|mph)?$/i),su=t.surface,sp=ms?Math.round(+ms[1]*(ms[2]?.toLowerCase()==='mph'?1.609344:1)):null;
+ const co=e.geometry.filter(g=>g&&Number.isFinite(g.lon)&&Number.isFinite(g.lat)).map(g=>[+g.lon.toFixed(5),+g.lat.toFixed(5)]);if(co.length<2)return;const raw=String(t.maxspeed||'').trim(),ms=raw.match(/^(\d+(?:\.\d+)?)\s*(km\/h|kph|mph)?$/i),su=t.surface,sp=ms?Math.round(+ms[1]*(ms[2]?.toLowerCase()==='mph'?1.609344:1)):null;
  return{type:'Feature',geometry:{type:'LineString',coordinates:co},properties:{id:e.id,cls:c,hw:t.highway,tg:c==='track'?(/^grade[1-5]$/.test(t.tracktype)?'g'+t.tracktype.slice(5):'none'):'na',name:t.name||'',ref:t.ref||'',surface:su||'',sc:!su?'unknown':PAVED.has(su)?'paved':'unpaved',speed:sp,sp:spBin(sp),lit:['yes','no'].includes(t.lit)?t.lit:'unk',km:+km(co).toFixed(3)}}}
 function ingest(els){const out=[];for(const e of els){if(DB.has(e.id))continue;const f=feat(e);if(f){DB.set(e.id,f);out.push(f)}}return out}
 const hw=l=>`way["highway"~"^(${l.flatMap(x=>x==='path'?['path','footway','cycleway','pedestrian','steps','bridleway']:x==='residential'?['residential','living_street']:x==='unclassified'?['unclassified','road']:[x,x+'_link']).join('|')})$"]`;
@@ -385,7 +385,7 @@ function draw(){const fs=[],base=[],pc={},pt={};let tot=0,unp=0;
  for(const f of DB.values()){const p=f.properties;decorate(p);if(pass(p,'cat'))base.push(f);if(pass(p,'cls'))pc[p.cls]=(pc[p.cls]||0)+p.km;if(TH&&pass(p,'cat'))pt[p[THEMES[TH].key]]=(pt[p[THEMES[TH].key]]||0)+p.km;
   if(pass(p)){fs.push(f);tot+=p.km;if(p.sc==='unpaved')unp+=p.km}}
  map.getSource('roads')?.setData({type:'FeatureCollection',features:fs,attribution:'© OpenStreetMap contributors, ODbL'});CURRENT=fs;
- count('#kN',fs.length);count('#kK',Math.round(tot));$('#kU').textContent=tot?Math.round(unp/tot*100):'–';
+ if(DB.size){count('#kN',fs.length);count('#kK',Math.round(tot))}else{$('#kN').textContent=$('#kK').textContent='–'};$('#kU').textContent=tot?Math.round(unp/tot*100):'–';
  const set=(pre,obj)=>{const m=Math.max(1,...Object.values(obj));document.querySelectorAll(`[id^="${pre}v-"]`).forEach(e=>{const k=e.id.slice(pre.length+2),v=obj[k]||0;e.textContent=v?Math.round(v).toLocaleString()+' km':'–';$(`#${pre}b-${k}`).style.width=v/m*100+'%'})};
  set('',pc);if(TH)set('c',pt);updLegend();ANALYTICS={d:aggregate(fs),q:aggregate(base)};paintAnalytics()}
 // ---------- ui ----------
@@ -449,7 +449,7 @@ $('#historyMetric').onchange=paintHistory;$('#historyClass').onchange=paintHisto
 // ---------- map ----------
 const fallback=()=>({version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':DARK?'#000000':'#eeeeee'}}]});
 const map=new maplibregl.Map({container:'map',style:STY(),bounds:BOUNDS,fitBoundsOptions:{padding:30},attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false,touchPitch:false,keyboard:true,maxPitch:0,minPitch:0,bearing:0});
-map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();map.dragRotate.disable();
+map.touchZoomRotate.disableRotation();map.keyboard?.disableRotation?.();map.dragRotate.disable();
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right');
 map.addControl({onAdd(){const e=document.createElement('div');e.className='maplibregl-ctrl lg';e.id='lg';return e},onRemove(){}},'bottom-right');
 map.addControl({onAdd(){const e=document.createElement('div');e.className='maplibregl-ctrl lg';e.id='cityKey';e.style.display='none';return e},onRemove(){}},'bottom-right');
