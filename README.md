@@ -1,24 +1,24 @@
 # Sakartvelo · საქართველოს ქუჩების ატლასი
 
-A Georgian and English road atlas and urban analysis tool inspired by [Slroads](https://github.com/dd-mak/slroads). Serve this directory over HTTP, for example with `python -m http.server 8000`, and open `http://localhost:8000`.
+A bilingual OpenStreetMap street atlas and urban analysis tool for Georgia, inspired by [Sierra Leone Road Network](https://github.com/dd-mak/slroads).
 
-## What you can analyze
+**Preview locally:** Download and extract the repository ZIP. On Windows, double-click **Start-Sakartvelo.cmd** with Python 3 installed. On other systems run `python3 preview.py`. The preview only listens on your computer; close the launcher or press Ctrl+C to stop it. Open the URL printed in the terminal if your browser does not open. Opening `index.html` directly is not supported.
 
-- Open Georgia’s national map, including Abkhazia and the Tskhinvali region/South Ossetia.
-- Load a study window for Tbilisi, Batumi, Kutaisi, Sokhumi or Tskhinvali, or zoom into another area and load the visible map.
-- Inspect road class, surfacing, speed limits and lighting. Toggle the rail overlay and export filtered roads as GeoJSON or CSV.
-- Compare mapped road length and junctions for named study windows in the current session. Inspect attribute coverage, estimate walking access to mapped services, and read street-design principles.
+## What to try
 
-## Data and methods
+- **Map → Study window:** open Tbilisi, Batumi, Kutaisi, Sokhumi or Tskhinvali. The saved city snapshots load without an Overpass request. For other places, zoom into a small area and choose **Load local roads in this view**. Local roads are loaded one window at a time; the national overview does not download every residential street.
+- **Data quality → Current map view → Show on map · Street lighting:** see recognized, missing, other recorded, and unresolved lengths in a colour-coded table. Pan or zoom to recompute lengths; click a road for its details and OpenStreetMap link. Export the same quality categories to CSV.
+- **Dashboard / History:** compare road classes using the national extract or the loaded selection. History currently contains one comparable monthly observation, not a trend. A newer national download does not silently relabel an older report.
+- **Railways / Tbilisi:** inspect rail lifecycle, gauge and electrification; explore Tbilisi's mapped POI density, functional diversity and straight-line healthcare proximity. Space-syntax options are unavailable because no validated snapshot ships with the repository.
 
-- The national outline is the pinned [geoBoundaries GEO ADM0 snapshot](https://www.geoboundaries.org/api/current/gbOpen/GEO/ADM0/), sourced from OpenStreetMap/Wambacher under CC BY-SA 2.0. Coverage checks verify sample points in western and eastern Georgia, including Abkhazia and the Tskhinvali region/South Ossetia. The working geometry is a mapped approximation.
-- Named study windows use bundled snapshots of the [Geofabrik Georgia extract](https://download.geofabrik.de/europe/georgia.html). Custom windows query [Overpass](https://overpass.private.coffee/) live. Road and amenity data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. MapLibre renders the data on CARTO tiles.
-- An OSM segment contributes when its midpoint lies inside the national outline and study window. A segment can extend a little past either boundary. Length uses the great-circle distance between consecutive OSM geometry points. Counts depend on OpenStreetMap coverage and the selected window.
-- Junctions use shared OSM node IDs with three or more distinct neighbors in the full study window. Road length and tag coverage use the active road filter. Road classes include mapped pedestrian paths and tracks.
-- Only recognized values contribute to tag coverage. Missing tags and ambiguous values are unknown. The OSM snapshot timestamp records the source version, and local comparisons reset when the page reloads.
-- Walking access counts mapped schools, kindergartens, clinics, hospitals, pharmacies, libraries and community centers within 800 m of the study-window center over the mapped network. The origin and destination centers snap to road nodes within 75 m, and the snap distances count toward the threshold. The estimate ignores slope, crossings, barriers, and direction-specific access. Bundled snapshots include service nodes and ways. Live windows may also include service relations. Buildings represented by multiple OSM objects may count more than once. A dash means the origin could not be matched to the network.
-- This release reports study-window statistics. Nationwide road totals and historical trends require a separate dataset.
+## Data and interpretation
 
-## Refresh the bundled snapshots
+- National analytics cover the **Geofabrik Georgia extract** (2026-12-07 21:21 UTC in this build), not a legal or survey-grade boundary. The analytical profiles include all supported road classes in this extract even when only the main roads are drawn. The regional boundary outline is a separate, simplified, pinned [geoBoundaries GEO ADM0 snapshot](https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/GEO/ADM0/geoBoundaries-GEO-ADM0.geojson) (OpenStreetMap/Wambacher and geoBoundaries, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/); simplified at 0.001 degrees with five decimal places). Road, railway and POI data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL; source: [Geofabrik](https://download.geofabrik.de/europe/georgia.html) for saved snapshots and Overpass for requested live windows.
+- **Current map view** clips original loaded road geometry to the visible rectangle and sums great-circle segment lengths. It does not infer completeness outside the loaded road data. The quality table follows class exclusions; it is not reduced by the quality colour selection. Tbilisi's separate quality report clips the bundled city snapshot to its named rectangle. The city and national releases may have different dates.
+- An absent tag is not evidence that the physical feature is absent. An unfamiliar recorded value is not necessarily wrong. If an older export discarded the original value (e.g. national lighting, speed or track grade), those unrecognized records are **unresolved**, not counted as missing. Speed limits exclude paths and track grade only covers tracks. Explicit `lit=no` and recognized schedules such as `lit=automatic` are recorded lighting.
+- The background is OpenFreeMap in MapLibre and standard OpenStreetMap raster tiles in the Leaflet fallback; use **Basemap** to switch it off. The fallback preserves the interactive layers and analysis if WebGL is unavailable. Labels painted along road lines require MapLibre. Background tiles require an internet connection; saved overlays and tables are local.
+- Tbilisi healthcare proximity is straight-line distance, not a walking or accessibility estimate. Mapped service counts are not a census. Rail tags are not confirmation of current operation.
 
-Download the Geofabrik Georgia PBF, install `osmium==4.3.2` in a virtual environment and run `python build_snapshots.py georgia-latest.osm.pbf`. The script reads the source timestamp from the extract header.
+## Rebuild and verify
+
+Run `node build_analytics.cjs` after regenerating the national GeoJSON; run `node --test test-atlas.cjs` to check viewport clipping, tag categories, and that the reports reconcile with the source timestamp. Analytics and history are not rebuilt automatically by this change. `build_snapshots.py` and `build_national.py` read a downloaded Geofabrik PBF; use the same class rules and coverage method before adding any historical comparison.

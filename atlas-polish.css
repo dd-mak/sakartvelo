@@ -1,0 +1,24 @@
+/* In the DOM the tools follow the header; visually, the map is the primary workspace. */
+@media(min-width:761px){
+  #wrap{flex-direction:row-reverse}
+  #tools-panel{width:clamp(340px,32vw,450px);border-right:0;border-left:1px solid var(--ln)}
+}
+#study-tools{display:grid;gap:7px;padding:12px 0 3px}
+#study-tools label{font-weight:700}
+#study-select{min-width:0;width:100%;min-height:34px;color:var(--ink);background:var(--paper);border:1px solid var(--control-edge);padding:5px;font:inherit}
+#study-note:empty{display:none}
+.quality-scroll{overflow:auto}
+.quality-key{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;margin:7px 0}
+.quality-key span{display:inline-flex;align-items:center;gap:4px}
+.quality-key i{width:8px;height:8px;display:inline-block}
+.coverage-grid th[scope=row]{text-align:left;min-width:72px;font-weight:500}
+.coverage-grid td{font-variant-numeric:tabular-nums;font-weight:650}
+[data-theme=dark]{--quality-known:#6bdbbc;--quality-missing:#ffa3cc;--quality-other:#ffca80;--quality-unresolved:#e5b1ff}
+@media(max-width:760px){.tabs button:nth-child(n){min-height:42px}.quality-scroll{max-width:100%}}
+#base-control{position:absolute;top:10px;left:10px;z-index:801;display:flex;align-items:center;gap:6px;padding:4px 7px;background:var(--paper);border:1px solid var(--ln);line-height:1.2;font-size:12px}
+#base-status{left:10px;top:42px;z-index:801}
+#status{z-index:801}
+#map.leaflet-container{color:var(--ink);font-family:inherit}
+.leaflet-container .lg{background:var(--paper)!important;color:var(--ink);min-width:100px}
+.leaflet-container .leaflet-popup-content-wrapper,.leaflet-container .leaflet-popup-tip{background:var(--paper);color:var(--ink);border-radius:0}
+.leaflet-container .leaflet-tooltip{font:inherit}

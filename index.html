@@ -14,7 +14,9 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Sakartvelo","description":"Explore geospatial data for Georgia and Tbilisi: interactive maps, transport infrastructure, street-network analysis, open-data coverage and downloadable GeoJSON and CSV.","applicationCategory":"MapApplication","operatingSystem":"Web browser","inLanguage":["en","ka"],"isAccessibleForFree":true}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="vendor/maplibre-gl.css" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+
 <style>
 :root{--ink:#0E1B2A;--mut:#6B7785;--ln:#DCE1E6;--bg:#F1F3F5;--g:#A22D4B;--b:#B44C24;--paper:#fff;--tx2:#3C4957;color-scheme:light}
 [data-theme=dark]{--ink:#E8EDF2;--mut:#93A0AE;--ln:#27323E;--bg:#1A232D;--g:#F7879C;--b:#FFA66F;--paper:#0F161E;--tx2:#B9C4D0;color-scheme:dark}
@@ -178,6 +180,7 @@ body{font:13px/1.45 Arial,system-ui,sans-serif}#top{height:42px;padding:0 12px}#
 .extra-tools{padding:10px 14px!important}.extra-tools h2{margin-bottom:7px}.extra-tools input:not([type=checkbox]),.extra-tools select{width:100%;min-width:0;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--ln);padding:6px;border-radius:0}.extra-tools form{display:flex;gap:5px}.extra-tools form input{flex:1}.extra-tools button{border:1px solid var(--ln);border-radius:0;box-shadow:none;padding:6px 9px;white-space:nowrap}.extra-tools table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}.extra-tools td,.extra-tools th{padding:5px 0;border-bottom:1px solid var(--ln);text-align:left}.extra-tools td:last-child,.extra-tools th:last-child{text-align:right}.extra-tools .note{font-size:11px}.extra-tools .search-results button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);white-space:normal}.extra-tools .search-results{margin-top:5px}
 @media(max-width:760px){.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}.tabs button{padding:7px 5px!important;gap:5px!important;justify-content:center!important;font-size:11px!important}.tabs button::before{flex-basis:14px!important;width:14px!important;height:14px!important}}
 </style>
+<link href="atlas-polish.css" rel="stylesheet">
 </head><body>
 <div id="top"><b><svg class="mark" viewBox="0 0 300 200" role="img" aria-label="Flag of Georgia"><rect width="300" height="200" fill="white"/><path fill="#df1620" d="M130 0h40v200h-40zM0 80h300v40H0z"/><path fill="#df1620" d="M69 21h12v38H69zM56 34h38v12H56zM219 21h12v38h-12zM206 34h38v12h-38zM69 141h12v38H69zM56 154h38v12H56zM219 141h12v38h-12zM206 154h38v12h-38z"/></svg><span data-i18n="title">Sakartvelo</span></b><div class="r"><button id="tools-toggle" type="button" aria-controls="tools-panel" aria-expanded="true">Hide tools</button><a class="li" href="https://www.linkedin.com/in/daniil-makedonskii-621972251/" target="_blank" rel="noopener" aria-label="Daniil M. on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>D.M.</a><div class="langseg" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="false">EN</button><button type="button" data-lang="ka" aria-pressed="false">ქარ</button></div><button id="tm">Dark mode</button></div></div>
 <div id="wrap">
@@ -194,7 +197,10 @@ body{font:13px/1.45 Arial,system-ui,sans-serif}#top{height:42px;padding:0 12px}#
   <label class="opt"><input type="checkbox" data-th="grade"><b data-i18n="grade">Track grade</b><small data-i18n="gradeHint">Tracks classified by firmness, grade 1 (solid) to 5 (soft). Other roads in grey.</small></label>
   <label class="opt"><input type="checkbox" data-th="quality"><b data-i18n="qualityLayer">Data completeness</b><small data-i18n="qualityLayerHint">Number of available surface, speed and lighting values.</small></label>
    <label id="qualityLabelOption"><input type="checkbox" id="qualityLabels"><span data-i18n="qualityLabels">Show road data quality labels (zoom 13+)</span></label><div id="leg" style="margin-top:12px"></div></section>
-<section><h2 data-i18n="roadClasses">Road classes</h2><div id="cls"></div></section>
+<section><h2 data-i18n="roadClasses">Road classes</h2><div id="cls"></div>
+<section id="study-tools"><label for="study-select" data-i18n="studyPick">Study window</label>
+<select id="study-select"><option value="" data-i18n="studyChoose">Choose a city</option><option value="tbilisi">Tbilisi / თბილისი</option><option value="batumi">Batumi / ბათუმი</option><option value="kutaisi">Kutaisi / ქუთაისი</option><option value="sokhumi">Sokhumi / სოხუმი</option><option value="tskhinvali">Tskhinvali / ცხინვალი</option></select>
+<button type="button" id="load-local-view" data-i18n="studyLoad">Load local roads in this view</button><p id="study-note" class="note" role="status"></p></section></section>
  <section><h2 data-i18n="download">Download</h2><div class="btns"><button id="dlG">GeoJSON</button><button id="dlC">CSV</button><button class="p w" id="dlAll" data-i18n="dlAll">Whole country, current selection</button></div><p class="note" id="dlMsg" data-i18n="dlMsg">GeoJSON and CSV export the roads currently shown.</p></section>
 </div><div id="panel-rail" role="tabpanel" aria-labelledby="tab-rail" hidden> <section id="railSection"><details id="railDetails" open><summary><span data-i18n="railways">Railways</span><span class="note" id="railSummary"></span></summary><div class="rail-options"><button type="button" id="railAll" data-i18n="railShowAll">Show all railways</button>
 <label class="row" style="--c:#7360A3"><input type="checkbox" data-rail="active"><span class="sw rail-active-swatch"></span><span data-i18n="railActive">Rail lines</span><span class="v" id="rail-active-count">–</span></label>
@@ -209,21 +215,23 @@ body{font:13px/1.45 Arial,system-ui,sans-serif}#top{height:42px;padding:0 12px}#
   <div id="city-report-table"></div>
   <div class="city-report-actions"><button type="button" id="city-report-csv" disabled data-i18n="cityReportExport">Export metrics · CSV</button><button type="button" id="city-report-choice" data-i18n="cityReportChoice">Show angular choice</button><button type="button" id="city-report-priority" disabled data-i18n="cityReportPriority">Export high-choice segments</button></div><label><input type="checkbox" id="city-report-top" disabled> <span data-i18n="cityReportTop">Show highest-scoring 10% in choice mode</span></label>
 </section></section></div><div id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
-<section><h3 class="a-title" data-i18n="tabDash">Dashboard</h3><p data-i18n="dashIntro">Road length and infrastructure attributes for the loaded, filtered selection.</p><p class="scope" id="dashScope"></p><p id="cityDashNote" class="note" hidden></p><button id="cityDashRetry" hidden>Retry Tbilisi data</button><label class="scope"><span data-i18n="analysisScope">Analysis scope</span> <select id="analysisScope"><option value="national" data-i18n="national">National snapshot</option><option value="loaded" data-i18n="loaded">Loaded selection</option><option value="tbilisi" data-i18n="cityQualityScope">Tbilisi only</option></select></label></section>
+<section><h3 class="a-title" data-i18n="tabDash">Dashboard</h3><p data-i18n="dashIntro">Road length and infrastructure attributes for the loaded, filtered selection.</p><p class="scope" id="dashScope"></p><p id="cityDashNote" class="note" hidden></p><button id="cityDashRetry" hidden>Retry Tbilisi data</button><label class="scope"><span data-i18n="analysisScope">Analysis scope</span> <select id="analysisScope"><option value="national" data-i18n="national">National snapshot</option><option value="viewport" data-i18n="viewport">Current map view</option><option value="loaded" data-i18n="loaded">Loaded selection</option><option value="tbilisi" data-i18n="cityQualityScope">Tbilisi only</option></select></label></section>
 <section><h2 data-i18n="classMix">Road network composition</h2><div id="aClasses"></div></section>
 <section><h2 data-i18n="infrastructure">Infrastructure profile</h2><div id="aProfile"></div></section>
 <section><h2 data-i18n="classBreakdown">Road class breakdown</h2><div id="aTable"></div><button class="a-export" id="aExport" data-i18n="exportStats">Export statistics · CSV</button></section>
 </div><div id="panel-quality" role="tabpanel" aria-labelledby="tab-quality" hidden>
-<section><h3 class="a-title" data-i18n="tabQuality">Data quality</h3><p data-i18n="qualityIntro">Attribute completeness by road length. Missing values are not evidence of poor road conditions.</p><p class="scope" id="qualityScope"></p><label class="scope"><span data-i18n="analysisScope">Analysis scope</span> <select id="qualityScopeSelect"><option value="national" data-i18n="national">National snapshot</option><option value="loaded" data-i18n="loaded">Loaded selection</option><option value="tbilisi" data-i18n="cityQualityScope">Tbilisi only</option></select></label><p id="cityQualityNote" class="note" hidden></p><button id="cityQualityRetry" hidden>Retry Tbilisi data</button><button class="quality-action" id="qualityMap" aria-pressed="false" data-i18n="qualityLayer">Data completeness</button></section>
+<section><h3 class="a-title" data-i18n="tabQuality">Data quality</h3><p data-i18n="qualityIntro">Attribute completeness by road length. Missing values are not evidence of poor road conditions.</p><p class="scope" id="qualityScope"></p><label class="scope"><span data-i18n="analysisScope">Analysis scope</span> <select id="qualityScopeSelect"><option value="national" data-i18n="national">National snapshot</option><option value="viewport" data-i18n="viewport">Current map view</option><option value="loaded" data-i18n="loaded">Loaded selection</option><option value="tbilisi" data-i18n="cityQualityScope">Tbilisi only</option></select></label><p id="cityQualityNote" class="note" hidden></p><button id="cityQualityRetry" hidden>Retry Tbilisi data</button><button class="quality-action" id="qualityMap" aria-pressed="false" data-i18n="qualityLayer">Data completeness</button></section>
 <section><h2 data-i18n="coverage">Attribute coverage</h2><div id="aCoverage"></div><p class="note" data-i18n="coverageHint">Speed and lighting cover all selected road classes; track grade applies only to tracks. Coverage measures usable values, not accuracy.</p></section>
 <section><h2 data-i18n="gaps">Mapping gaps</h2><div id="aGaps"></div><p class="note" data-i18n="gapsHint">Select an attribute to highlight roads without a usable value.</p></section>
 <section><h2 data-i18n="qualityByClass">Coverage by class</h2><div id="aQualityTable"></div><button class="a-export" id="qExport" data-i18n="exportQuality">Export coverage · CSV</button></section></div>
 <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden><section><h3 class="a-title" data-i18n="tabHistory">History</h3><p data-i18n="historyIntro">Monthly national snapshots. Changes reflect mapping activity, not necessarily construction.</p><p class="scope" id="historyStatus" role="status"></p></section><section><h2 data-i18n="trend">Monthly trend</h2><label><span data-i18n="metric">Metric</span><select id="historyMetric"><option value="km" data-i18n="totalLength">Mapped length</option><option value="ways" data-i18n="segments">Ways</option><option value="surface" data-i18n="surface">Surface coverage</option><option value="speed" data-i18n="speedLimits">Speed coverage</option><option value="lighting" data-i18n="lighting">Lighting coverage</option></select></label><label><span data-i18n="popClass">Class</span><select id="historyClass"></select></label><label><span data-i18n="addHistory">Open archived national history.json</span><input id="historyInput" type="file" accept=".json,application/json"></label><p id="historyImportStatus" role="status"></p><div id="periodCompare"></div><div id="historyChart"></div></section><section><h2 data-i18n="observations">Observations</h2><div id="historyTable"></div><button class="a-export" id="historyExport" data-i18n="exportHistory">Export history · CSV</button></section></div><section class="ft" style="border:0"><span><span data-i18n="credit1">Data</span> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> <span data-i18n="credit2">contributors</span> · #31DayOSMChallenge</span><a class="li" href="https://www.linkedin.com/in/daniil-makedonskii-621972251/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>D.M.</a></section>
 </aside>
-<div id="map"><div id="base-status" role="status"></div><button id="chart-key" hidden type="button" aria-live="polite"></button><div id="prog"></div><div id="status"><div id="st" data-i18n="stStarting">Starting…</div><div id="tick">&nbsp;</div></div></div>
+<div id="map"><label id="base-control"><input id="basemap-toggle" type="checkbox" checked><span data-i18n="basemap">Basemap</span></label><div id="base-status" role="status"></div><button id="chart-key" hidden type="button" aria-live="polite"></button><div id="prog"></div><div id="status" role="status"><div id="st" data-i18n="stStarting">Starting…</div><div id="tick">&nbsp;</div></div></div>
 </div>
-<script src="snapshot/manifest.js"></script>
-<script src="vendor/maplibre-gl.js"></script><script>if(!window.maplibregl)document.write('<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"><\/script>');</script><link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="atlas-canvas.js"></script>
+<script src="atlas-methods.js"></script>
 <script>
 const CLS=[ // key,label,light,minzoom,tier,width[z5,z10,z16],swatch px,dark,dash
 ['motorway','Motorway','#333333',0,1,[1.6,3,9],5,'#ffffff'],['trunk','Trunk','#7844a8',0,1,[1.6,3,9],5,'#c6a5ff'],['primary','Primary','#b62e50',0,1,[1.4,2.6,8],4,'#ff91aa'],
@@ -238,7 +246,7 @@ const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.syst
 const NA=['#B4BDC6','#5B6874']; // light, dark "not tagged"
 const THEMES={ // [key,label,light,dark]
  speed:{key:'sp',L:[['a','30 km/h or less','#1B9E77','#2FC79A'],['b','31–50 km/h','#8DBB00','#B4DB2E'],['c','51–70 km/h','#8c54c5','#7dbaff'],['d','Over 70 km/h','#D1462F','#FF6B4A'],['none','No limit tagged',...NA]]},
- lit:{key:'lit',L:[['yes','Lit','#2678bd','#7dbaff'],['no','Unlit','#33475B','#7F93A8'],['unk','Not tagged',...NA]]},
+ lit:{key:'lit',L:[['yes','Lit','#2678bd','#7dbaff'],['no','Unlit','#33475B','#7F93A8'],['automatic','Automatic','#7b4a9b','#cf9ef0'],['limited','Limited','#9d6900','#f3bd67'],['unk','Not tagged',...NA]]},
  surface:{key:'sc',L:[['paved','Paved','#B44C24','#FFA66F'],['unpaved','Unpaved','#97654e','#E08A45'],['unknown','Not tagged',...NA]]},
  grade:{key:'tg',L:[['g1','Grade 1 · solid, paved','#1B9E77','#2FC79A'],['g2','Grade 2 · gravel','#8DBB00','#B4DB2E'],['g3','Grade 3 · mixed','#8c54c5','#7dbaff'],['g4','Grade 4 · mostly soft','#E0702A','#FF8F4A'],['g5','Grade 5 · soft earth','#B3261E','#FF5A4F'],['none','Track, grade not tagged',...NA]]}};
 /* ---------- i18n ---------- */
@@ -248,7 +256,7 @@ en:{
  title:'Sakartvelo',
  h1:'Georgia',
  intro:'The national road network from OpenStreetMap. Main roads (tertiary and above) load on arrival; local roads load on request.',
- segments:'segments',km:'km',unpaved:'% unpaved',
+ segments:'segments',km:'km',unpaved:'% unpaved · known',
  mapLayer:'Map layer',
  speedLimits:'Speed limits',speedLimitsHint:'Legal limit of every road, labelled on the map. Grey = no limit tagged.',
  lighting:'Street lighting',lightingHint:'Lit, unlit, or not tagged.',
@@ -288,11 +296,11 @@ ka:{}};
 Object.assign(I18N.en,{tabMap:'Map',tabDash:'Dashboard',tabQuality:'Data quality',qualityLayer:'Data completeness',qualityLayerHint:'Available surface, speed and lighting values (paths excluded).',dashIntro:'Road length and infrastructure attributes for the loaded, filtered selection.',classMix:'Road network composition',infrastructure:'Infrastructure profile',classBreakdown:'Road class breakdown',exportStats:'Export statistics · CSV',qualityIntro:'Attribute completeness by road length. Missing values are not evidence of poor road conditions.',coverage:'Attribute coverage',coverageHint:'Speed and lighting exclude paths; track grade applies only to tracks. Coverage measures usable values, not accuracy.',gaps:'Mapping gaps',gapsHint:'Select an attribute to highlight roads without a usable value.',qualityByClass:'Coverage by class',exportQuality:'Export coverage · CSV',scope:'Loaded selected roads, not necessarily the entire country',qualityScope:'Loaded selected classes, before thematic filters',known:'Available',missing:'Missing / unknown',length:'Length',share:'Share',nameRef:'Name / reference',trackGrade:'Track grade',paved:'Paved',unpavedLabel:'Unpaved',unknown:'Unknown',litLabel:'Lit',unlitLabel:'Unlit',speedKnown:'Speed available',noData:'No applicable data',clearGap:'Clear gap highlight',showGap:'Highlight missing', 'th.quality.3':'3 of 3 available','th.quality.2':'2 of 3 available','th.quality.1':'1 of 3 available','th.quality.0':'None available','th.quality.na':'Paths · not assessed','th.gap.missing':'Missing / unknown','th.gap.known':'Available','th.gap.na':'Not applicable'});
 
 THEMES.quality={key:'quality',L:[['3','3','#1B9E77','#2FC79A'],['2','2','#8DBB00','#B4DB2E'],['1','1','#2678bd','#7dbaff'],['0','0','#D1462F','#FF6B4A'],['na','NA',...NA]]};
-THEMES.gap={key:'gap',L:[['missing','Missing','#D1462F','#FF6B4A'],['known','Available','#1B9E77','#2FC79A'],['na','NA',...NA]]};
+THEMES.gap={key:'gap',L:[['missing','Missing','#ae005b','#ff61b2'],['other','Other recorded','#9b6100','#ffc26a'],['unresolved','Unresolved','#8d26b5','#df9afa'],['known','Available','#007e75','#55cbb9'],['na','NA',...NA]]};
 /* English is always the default on load; the toggle only changes the current session. */
 let LANG='en';
 const t=k=>{const d=I18N[LANG]||I18N.en;return d[k]!==undefined?d[k]:(I18N.en[k]!==undefined?I18N.en[k]:k)};
-const clsName=k=>t('c.'+k),thName=(th,k)=>t('th.'+th+'.'+k);
+const clsName=k=>t('c.'+k),thName=(th,k)=>t((th==='gap'?'q.':'th.'+th+'.')+k);
 /* ---------- /i18n ---------- */
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let DARK=false;try{const v=localStorage.getItem('sakartvelo-theme');DARK=v?v==='dark':matchMedia('(prefers-color-scheme:dark)').matches}catch{}
@@ -304,7 +312,7 @@ const km=a=>{let d=0;for(let i=1;i<a.length;i++){const[x1,y1]=a[i-1],[x2,y2]=a[i
 const spBin=s=>s==null||!Number.isFinite(+s)||+s<=0?'none':s<=30?'a':s<=50?'b':s<=70?'c':'d';
 function feat(e){const t=e.tags||{};let c=t.highway;if(!c||!e.geometry)return;c=c.replace('_link','');c=HW[c]||c;if(!(c in CI))return;
  const co=e.geometry.filter(g=>g&&Number.isFinite(g.lon)&&Number.isFinite(g.lat)).map(g=>[+g.lon.toFixed(5),+g.lat.toFixed(5)]);if(co.length<2)return;const raw=String(t.maxspeed||'').trim(),ms=raw.match(/^(\d+(?:\.\d+)?)\s*(km\/h|kph|mph)?$/i),su=t.surface,sp=ms?Math.round(+ms[1]*(ms[2]?.toLowerCase()==='mph'?1.609344:1)):null;
- return{type:'Feature',geometry:{type:'LineString',coordinates:co},properties:{id:e.id,cls:c,hw:t.highway,tg:c==='track'?(/^grade[1-5]$/.test(t.tracktype)?'g'+t.tracktype.slice(5):'none'):'na',name:t.name||'',ref:t.ref||'',surface:su||'',sc:!su?'unknown':PAVED.has(su)?'paved':'unpaved',speed:sp,sp:spBin(sp),lit:['yes','no'].includes(t.lit)?t.lit:'unk',km:+km(co).toFixed(3)}}}
+ return{type:'Feature',geometry:{type:'LineString',coordinates:co},properties:{id:e.id,cls:c,hw:t.highway,tg:c==='track'?(/^grade[1-5]$/.test(t.tracktype)?'g'+t.tracktype.slice(5):'none'):'na',name:t.name||'',ref:t.ref||'',surface:su||'',sc:AtlasMethods.surface(su),speed:sp,sp:spBin(sp),lit:['yes','no','automatic','limited'].includes(t.lit)?t.lit:'unk',maxspeedRaw:raw,litRaw:t.lit||'',tracktypeRaw:t.tracktype||'',km:+km(co).toFixed(3)}}}
 function ingest(els){const out=[];for(const e of els){if(DB.has(e.id))continue;const f=feat(e);if(f){DB.set(e.id,f);out.push(f)}}return out}
 const hw=l=>`way["highway"~"^(${l.flatMap(x=>x==='path'?['path','footway','cycleway','pedestrian','steps','bridleway']:x==='residential'?['residential','living_street']:x==='unclassified'?['unclassified','road']:[x,x+'_link']).join('|')})$"]`;
 let ep=0,LASTERR='';async function ovp(q){let last;for(let i=0;i<3;i++){const u=OVP[(ep+i)%OVP.length];try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(90000):undefined});
@@ -329,7 +337,7 @@ async function loadStatic(t){
    const raw=await dataset(name);BYTES+=raw.length;return JSON.parse(raw);
   }));
   for(const layer of datasets)for(const f of layer.features){
-   const p=f.properties;p.sp=spBin(p.speed);p.tg=p.tg||(p.cls==='track'?'none':'na');DB.set(p.id,f);
+   const p=f.properties;p.sc=AtlasMethods.surface(p.surface);p.sp=spBin(p.speed);p.tg=p.tg||(p.cls==='track'?'none':'na');DB.set(p.id,f);
   }
   return staticOK[t]=true;
  }catch(error){console.error(error);return false}
@@ -342,115 +350,160 @@ let liveNationalComplete=false,livePartial=false;
 async function loadMain(){
  busy++;status(t('stLoadingMainShort'),t('stReadingSnapshot'),10);
  try{
-  if((await loadStatic(1))&&(await loadStatic(2))){srcNote();render();status(t('stMainLoaded'),t('stSnapshot')+' '+META.updated+' · '+DB.size.toLocaleString()+' '+t('segments'),100);return}
+  if((await Promise.all([loadStatic(1),loadStatic(2)])).every(Boolean)){srcNote();render();status(t('stMainLoaded'),t('stSnapshot')+' '+META.updated+' · '+DB.size.toLocaleString()+' '+t('segments'),100);return}
   livePartial=true;FORCELIVE=true;const bundled=await loadBundledAreas();$('#src').textContent=bundled?'Bundled city study windows · national live loading':'National snapshot missing · trying live OpenStreetMap';status('Loading national roads',bundled?bundled+' bundled study windows available':'Contacting OpenStreetMap',25);
   let done=0;for(const classes of [['motorway','trunk','primary'],['secondary'],['tertiary']]){try{const rows=await ovp(countryQ(classes));if(!rows.length)throw Error('Empty road response');const fresh=rows.map(feat).filter(Boolean);if(!fresh.length)throw Error('No valid geometry');for(const [id,f] of DB)if(classes.includes(f.properties.cls))DB.delete(id);for(const f of fresh)DB.set(f.properties.id,f);done++;render();status('Loading national roads',done+' / 3 road groups',25+done*20)}catch(error){console.error(error)}}
   liveNationalComplete=done===3;livePartial=!liveNationalComplete;$('#src').textContent=liveNationalComplete?'Main roads · live OpenStreetMap; local roads may be bundled study windows':'Partial coverage · available bundled study windows and live road groups only';status(liveNationalComplete?'National main roads loaded':'Partial road coverage',DB.size.toLocaleString()+' mapped ways · '+done+'/3 national road groups',100);
  }catch(error){console.error(error);status('Unable to open the national snapshot',error.message,100)}
  finally{busy--}
 }
-let localsPending;
-async function loadView(){
- if(!S.local)return;
- if(map.getZoom()<9.5){status(t('stLocalOn'),t('stZoomIn'));return}
- if(localsPending)return localsPending;
- localsPending=(async()=>{
-  status(t('stLoadingLocal'),t('stReadingSnapshot'),20);
-  if(await loadStatic(3)){srcNote();render();status(t('stLocalLoaded'),t('stSnapshot')+' '+META.updated+' · '+mb(),100)}
-  else{const b=map.getBounds(),box=[Math.max(b.getSouth(),40.90),Math.max(b.getWest(),39.85),Math.min(b.getNorth(),43.66),Math.min(b.getEast(),46.78)];if(box[0]>=box[2]||box[1]>=box[3])return;const key=box.map(v=>v.toFixed(2)).join(',');if(cells.has(key))return;try{const rows=await ovp(cellQ(TIERS[3],box));ingest(rows);cells.add(key);render();$('#src').textContent='Local roads · live visible area and bundled study windows; not full national local-road coverage';status('Local roads loaded',rows.length.toLocaleString()+' returned ways',100)}catch(error){status('Local roads unavailable','Existing roads retained · pan to retry',100)}}
- })().finally(()=>{localsPending=null});
- return localsPending;
+const studies={tbilisi:[44.74,41.68,44.86,41.77],batumi:[41.594,41.613,41.665,41.666],kutaisi:[42.65,42.23,42.75,42.30],sokhumi:[40.96,42.95,41.06,43.03],tskhinvali:[43.94,42.20,44.02,42.27]};
+const cityData=new Map();
+function studyPayload(name){
+ if(!cityData.has(name))cityData.set(name,(async()=>{
+  const r=await fetch('data/'+name+'.json.gz',{signal:AbortSignal.timeout(20000)});
+  if(!r.ok)throw Error(name+' HTTP '+r.status);
+  const bytes=await r.arrayBuffer();
+  try{return JSON.parse(new TextDecoder().decode(bytes))}
+  catch{return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()}
+ })().catch(e=>{cityData.delete(name);throw e}));
+ return cityData.get(name);
 }
+let localMemo=null, requestNo=0;
+function viewBox(){const b=map.getBounds();return [b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]}
+function loadView(){if(SCOPE==='viewport')render()}
+async function loadLocal(name){
+ if(map.getZoom()<10&&!name){$('#study-note').textContent=t('studyZoom');return}
+ const serial=++requestNo, box=name?studies[name]:viewBox();
+ if(!name&&(box[2]-box[0]>.25||box[3]-box[1]>.18)){$('#study-note').textContent=t('studyZoom');return}
+ $('#study-note').textContent=t('studyLoading');$('#load-local-view').disabled=true;
+ try{
+  const payload=name?await studyPayload(name):null;
+  const rows=payload?payload.elements:await ovp(cellQ(TIERS[3],[box[1],box[0],box[3],box[2]]));
+  if(requestNo!==serial)return;
+  const roads=new Map();
+  for(const e of rows){const f=feat(e);if(f&&CI[f.properties.cls]>=MAIN)roads.set(f.properties.id,f)}
+  localMemo={roads,label:name?$('#study-select').selectedOptions[0].textContent:t('studyLive'),date:payload?.osm3s?.timestamp_osm_base||''};
+  S.local=true;buildCls();render();
+  $('#study-note').textContent=localMemo.label+' · '+fmt(roads.size)+' '+t('segments')+(localMemo.date?' · '+localMemo.date.slice(0,10):'');
+ }catch(e){if(serial===requestNo)$('#study-note').textContent=t('studyError');console.warn('Local roads',e)}
+ finally{if(serial===requestNo)$('#load-local-view').disabled=false}
+}
+$('#study-select').onchange=e=>{
+ const name=e.target.value;if(!name)return;const [w,s,east,n]=studies[name];
+ map.fitBounds([[w,s],[east,n]],{padding:25,animate:false});loadLocal(name)
+};
+$('#load-local-view').onclick=()=>{const b=viewBox();const name=Object.keys(studies).find(k=>{const a=studies[k];return b[0]>=a[0]&&b[1]>=a[1]&&b[2]<=a[2]&&b[3]<=a[3]});
+ if(name)$('#study-select').value=name;else $('#study-select').value='';
+ loadLocal(name)
+};
 // ---------- filtering ----------
 function pass(p,skip){if(TH==='quality'||TH==='gap')decorate(p);if(skip!=='cls'&&!(S.cls.has(p.cls)&&(CI[p.cls]<MAIN||S.local)))return false;if(skip!=='cat'&&TH&&H.has(p[THEMES[TH].key]))return false;return true}
-const ATTR=[['surface','surface',p=>true,p=>['paved','unpaved'].includes(p.sc)&&!!p.surface],['speed','speedLimits',p=>true,p=>p.speed!=null&&p.speed!==''&&Number.isFinite(+p.speed)&&+p.speed>0],['lit','lighting',p=>true,p=>['yes','no'].includes(p.lit)],['name','nameRef',p=>true,p=>!!(p.name||p.ref)],['grade','trackGrade',p=>p.cls==='track',p=>/^g[1-5]$/.test(p.tg)]];
-let GAP='surface',PANEL='map',ANALYTICS=null;
-function decorate(p){p.quality=String(ATTR.slice(0,3).filter(a=>a[3](p)).length);const a=ATTR.find(a=>a[0]===GAP);p.gap=!a[2](p)?'na':a[3](p)?'known':'missing'}
+const statusOf=AtlasMethods.state;
+const ATTR=[['surface','surface'],['speed','speedLimits'],['lit','lighting'],['name','nameRef'],['grade','trackGrade']].map(([key,label])=>[key,label,p=>statusOf(p,key)!=='na',p=>statusOf(p,key)==='known']);
+let GAP='surface',PANEL='map',ANALYTICS=null,VIEW_REPORT=null;
+function decorate(p){p.quality=String(ATTR.slice(0,3).filter(a=>a[3](p)).length);p.gap=statusOf(p,GAP)}
 function pickTheme(th){TH=th;H=new Set();document.querySelectorAll('[data-th]').forEach(c=>c.checked=c.dataset.th===th);legendUI();if(map.getLayer('speed-lbl'))recolor();render()}
 function setPanel(p){PANEL=p;document.querySelector('aside').dataset.workspace=p;document.querySelectorAll('[data-panel]').forEach(b=>{const on=b.dataset.panel===p;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;$('#panel-'+b.dataset.panel).hidden=!on});if(ANALYTICS)paintAnalytics();if(['dashboard','quality','history'].includes(p))loadReports()}
 document.querySelectorAll('[data-panel]').forEach(b=>{b.onclick=()=>setPanel(b.dataset.panel);b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const bs=[...document.querySelectorAll('[data-panel]')],i=bs.indexOf(b),j=e.key==='Home'?0:e.key==='End'?bs.length-1:(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length;bs[j].click();bs[j].focus()}});
 $('#qualityMap').onclick=()=>pickTheme(TH==='quality'?null:'quality');
-$('#aGaps').onclick=e=>{const b=e.target.closest('[data-gap]');if(!b)return;if(TH==='gap'&&GAP===b.dataset.gap){pickTheme(null);return}GAP=b.dataset.gap;pickTheme('gap')};
+$('#aGaps').onclick=e=>{const b=e.target.closest('[data-gap]');if(!b)return;if(TH==='gap'&&GAP===b.dataset.gap){pickTheme(null);return}
+ if(SCOPE==='tbilisi'){$('#study-select').value='tbilisi';$('#study-select').dispatchEvent(new Event('change'))}
+ $('#roadsVisible').checked=true;$('#cityDensity').checked=false;cityPaint();GAP=b.dataset.gap;pickTheme('gap')};
 const fmt=n=>Math.round(n).toLocaleString(),pct=(n,d)=>d?Math.round(n/d*100)+'%':'–';
-function aggregate(fs){const a={km:0,n:0,classes:{},attrs:{},surface:{},lighting:{},speed:{}};for(const k of ATTR)a.attrs[k[0]]={total:0,known:0};for(const f of fs){const p=f.properties,k=Number(p.km)||0;a.km+=k;a.n++;const c=a.classes[p.cls]??={km:0,n:0,attrs:{}};c.km+=k;c.n++;for(const [id,,ap,kn] of ATTR){if(!ap(p))continue;const v=c.attrs[id]??={total:0,known:0};v.total+=k;a.attrs[id].total+=k;if(kn(p)){v.known+=k;a.attrs[id].known+=k}}for(const [key,val] of [['surface',p.sc],['lighting',p.lit],['speed',p.sp]]){const o=a[key];o[val]=(o[val]||0)+k}}return a}
+function aggregate(fs){
+ const a=AtlasMethods.profile(),classes={};
+ for(const f of fs){const p=f.properties,k=Number(p.km)||0;
+  AtlasMethods.record(a,p,k);AtlasMethods.record(classes[p.cls]??=AtlasMethods.profile(),p,k)
+ }
+ const d=adaptProfile(a);d.classes=Object.fromEntries(Object.entries(classes).map(([key,v])=>[key,adaptProfile(v)]));return d
+}
 function bar(label,parts,keys,field){const sum=parts.reduce((n,p)=>n+p[1],0);return `<div class="a-row"><div class="a-label"><span>${label}</span><strong>${fmt(sum)} km</strong></div><div class="a-bar" aria-hidden="true">${parts.map(p=>`<i style="width:${sum?p[1]/sum*100:0}%;background:${p[2]}"></i>`).join('')}</div><div class="a-key">${parts.map((p,i)=>`<button type="button" data-chart-field="${field}" data-chart-value="${keys[i]}" aria-pressed="${chartSelection?.field===field && chartSelection?.value===keys[i]}"><i style="background:${p[2]}"></i><span>${p[0]}</span><span class="stat-value">${fmt(p[1])} km</span><span class="stat-share">${pct(p[1],sum)}</span></button>`).join('')}</div></div>`}
-function paintAnalytics(){if(!ANALYTICS&&SCOPE!=='tbilisi')return;const local=SCOPE==='tbilisi';$('#cityDashNote').hidden=$('#cityQualityNote').hidden=!local;$('#cityDashNote').textContent=local?t('cityQualityMethod'):'';$('#cityDashRetry').hidden=!(local&&CITY_REPORT_ERROR);$('#cityQualityNote').textContent=local?t('cityQualityMethod'):'';$('#cityQualityRetry').hidden=!(local&&CITY_REPORT_ERROR);$('#qualityMap').disabled=local;$('#aExport').disabled=$('#qExport').disabled=local&&!CITY_REPORT;if(local&&!CITY_REPORT){$('#dashScope').textContent=$('#qualityScope').textContent=t(CITY_REPORT_ERROR?'cityQualityError':'cityQualityLoading');for(const id of ['aClasses','aProfile','aTable','aCoverage','aGaps','aQualityTable'])$('#'+id).textContent='';return}const {d,q}=activeReport();const source=local?t('cityQualityScope')+' · '+CITY_REPORT_DATE:REPORT&&SCOPE==='national'?t('national')+' · '+REPORT_DATE:SCOPE==='national'?t('reportUnavailable'):t('loaded');$('#dashScope').textContent=source+' · '+fmt(d.n)+' '+t('segments');$('#qualityScope').textContent=source+' · '+fmt(q.km)+' km';$('#qualityMap').setAttribute('aria-pressed',String(TH==='quality'));
-if(PANEL==='dashboard'){$('#aClasses').innerHTML=bar(t('roadClasses'),CLS.filter(c=>d.classes[c[0]]).map(c=>[clsName(c[0]),d.classes[c[0]].km,cc(c)]),CLS.filter(c=>d.classes[c[0]]).map(c=>c[0]),"cls");const gray=NA[DARK?1:0];$('#aProfile').innerHTML=bar(t('surface'),[[t('paved'),d.surface.paved||0,'var(--b)'],[t('unpavedLabel'),d.surface.unpaved||0,'#97654e'],[t('unknown'),d.surface.unknown||0,gray]],['paved','unpaved','unknown'],'sc')+bar(t('lighting'),[[t('litLabel'),d.lighting.yes||0,'#2678bd'],[t('unlitLabel'),d.lighting.no||0,'#59646F'],[t('unknown'),d.lighting.unk||0,gray]],['yes','no','unk'],'lit')+bar(t('speedLimits'),THEMES.speed.L.map(l=>[thName('speed',l[0]),d.speed[l[0]]||0,tl(l)]),THEMES.speed.L.map(l=>l[0]),'sp');$('#aTable').innerHTML=`<table class="a-table"><thead><tr><th>${t('popClass')}</th><th>${t('segments')}</th><th>km</th><th>%</th></tr></thead><tbody>${CLS.filter(c=>d.classes[c[0]]).map(c=>{const v=d.classes[c[0]];return `<tr><td>${clsName(c[0])}</td><td>${fmt(v.n)}</td><td>${fmt(v.km)}</td><td>${pct(v.km,d.km)}</td></tr>`}).join('')}</tbody></table>`;}
-if(PANEL==='quality'){$('#aCoverage').innerHTML=ATTR.map(([id,label])=>{const v=q.attrs[id];return `<div class="a-row"><div class="a-label"><span>${t(label)}</span><strong>${pct(v.known,v.total)}</strong></div><div class="a-bar"><i style="width:${v.total?v.known/v.total*100:0}%;background:var(--g)"></i></div><div class="scope">${v.total?fmt(v.known)+' / '+fmt(v.total)+' km'+(v.tagged!==undefined?' · '+pct(v.tagged,v.total)+' tagged':''):t('noData')}</div></div>`}).join('');$('#aGaps').innerHTML=ATTR.map(([id,label])=>`<button class="quality-action" data-gap="${id}" aria-pressed="${TH==='gap'&&GAP===id}" ${!local&&q.attrs[id].total?'':'disabled'}>${t(label)} · ${fmt(q.attrs[id].total-q.attrs[id].known)} km</button>`).join('');$('#aQualityTable').innerHTML=`<table class="a-table"><thead><tr><th>${t('popClass')}</th><th title="${t('surface')}">S</th><th title="${t('speedLimits')}">V</th><th title="${t('lighting')}">L</th></tr></thead><tbody>${CLS.filter(c=>q.classes[c[0]]).map(c=>`<tr><td>${clsName(c[0])}</td>${ATTR.slice(0,3).map(([id])=>{const v=q.classes[c[0]].attrs[id];return `<td>${v?pct(v.known,v.total):'–'}</td>`}).join('')}</tr>`).join('')}</tbody></table><p class="note">S — ${t('surface')} · V — ${t('speedLimits')} · L — ${t('lighting')}</p>`;}}
+function paintAnalytics(){if(!ANALYTICS&&SCOPE!=='tbilisi'||SCOPE==='viewport'&&!VIEW_REPORT)return;const local=SCOPE==='tbilisi';$('#cityDashNote').hidden=$('#cityQualityNote').hidden=!local;$('#cityDashNote').textContent=local?t('cityQualityMethod'):'';$('#cityDashRetry').hidden=!(local&&CITY_REPORT_ERROR);$('#cityQualityNote').textContent=local?t('cityQualityMethod'):'';$('#cityQualityRetry').hidden=!(local&&CITY_REPORT_ERROR);$('#qualityMap').disabled=local;$('#aExport').disabled=$('#qExport').disabled=local&&!CITY_REPORT;if(local&&!CITY_REPORT){$('#dashScope').textContent=$('#qualityScope').textContent=t(CITY_REPORT_ERROR?'cityQualityError':'cityQualityLoading');for(const id of ['aClasses','aProfile','aTable','aCoverage','aGaps','aQualityTable'])$('#'+id).textContent='';return}const {d,q}=activeReport();const source=local?t('cityQualityScope')+' · '+CITY_REPORT_DATE:REPORT&&SCOPE==='national'?t('national')+' · '+REPORT_DATE:SCOPE==='national'?t('reportUnavailable'):SCOPE==='viewport'?t('visibleLoaded'):t('loaded');$('#dashScope').textContent=source+' · '+fmt(d.n)+' '+t('segments');$('#qualityScope').textContent=source+' · '+fmt(q.km)+' km';$('#qualityMap').setAttribute('aria-pressed',String(TH==='quality'));
+if(PANEL==='dashboard'){$('#aClasses').innerHTML=bar(t('roadClasses'),CLS.filter(c=>d.classes[c[0]]).map(c=>[clsName(c[0]),d.classes[c[0]].km,cc(c)]),CLS.filter(c=>d.classes[c[0]]).map(c=>c[0]),"cls");const gray=NA[DARK?1:0];$('#aProfile').innerHTML=bar(t('surface'),[[t('paved'),d.surface.paved||0,'var(--b)'],[t('unpavedLabel'),d.surface.unpaved||0,'#97654e'],[t('unknown'),d.surface.unknown||0,gray]],['paved','unpaved','unknown'],'sc')+bar(t('lighting'),[[t('litLabel'),d.lighting.yes||0,'#2678bd'],[t('unlitLabel'),d.lighting.no||0,'#59646F'],[t('litAutomatic'),d.lighting.automatic||0,'#7b4a9b'],[t('litLimited'),d.lighting.limited||0,'#9d6900'],[t('unknown'),d.lighting.unk||0,gray]],['yes','no','automatic','limited','unk'],'lit')+bar(t('speedLimits'),THEMES.speed.L.map(l=>[thName('speed',l[0]),d.speed[l[0]]||0,tl(l)]),THEMES.speed.L.map(l=>l[0]),'sp');$('#aTable').innerHTML=`<table class="a-table"><thead><tr><th>${t('popClass')}</th><th>${t('segments')}</th><th>km</th><th>%</th></tr></thead><tbody>${CLS.filter(c=>d.classes[c[0]]).map(c=>{const v=d.classes[c[0]];return `<tr><td>${clsName(c[0])}</td><td>${fmt(v.n)}</td><td>${fmt(v.km)}</td><td>${pct(v.km,d.km)}</td></tr>`}).join('')}</tbody></table>`;}
+if(PANEL==='quality'){
+ const keys=['known','missing','other','unresolved'],colors=['#007e75','#ae005b','#9b6100','#8d26b5'];
+ $('#aCoverage').innerHTML='<p class="quality-key">'+keys.map((k,i)=>'<span><i style="background:'+colors[i]+'"></i>'+t('q.'+k)+'</span>').join('')+'</p><div class="quality-scroll"><table class="a-table coverage-grid"><thead><tr><th>'+t('coverage')+'</th>'+keys.map(k=>'<th>'+t('q.'+k)+'</th>').join('')+'</tr></thead><tbody>'+ATTR.map(([id,label])=>{
+  const v=q.attrs[id];return '<tr><th scope="row">'+t(label)+'</th>'+keys.map((k,i)=>'<td><span style="color:var(--quality-'+k+','+colors[i]+')">'+(v.total?Number(v[k]||0).toLocaleString(undefined,{maximumFractionDigits:1}):'–')+'</span></td>').join('')+'</tr>'
+ }).join('')+'</tbody></table></div><p class="note">'+t('qualityUnit')+'</p>';
+ $('#aGaps').innerHTML=ATTR.map(([id,label])=>'<button class="quality-action" type="button" data-gap="'+id+'" aria-pressed="'+(TH==='gap'&&GAP===id)+'" '+(q.attrs[id].total?'':'disabled')+'>'+t('mapAttribute')+' · '+t(label)+'</button>').join('');
+ $('#aQualityTable').innerHTML='<table class="a-table"><thead><tr><th>'+t('popClass')+'</th>'+ATTR.slice(0,3).map(([id,l],i)=>'<th title="'+t(l)+'">'+['S','V','L'][i]+'</th>').join('')+'</tr></thead><tbody>'+CLS.filter(c=>q.classes[c[0]]).map(c=>'<tr><th scope="row">'+clsName(c[0])+'</th>'+ATTR.slice(0,3).map(([id])=>{const v=q.classes[c[0]].attrs[id];return '<td>'+pct(v.known,v.total)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table><p class="note">S: '+t('surface')+' · V: '+t('speedLimits')+' · L: '+t('lighting')+'</p>';
+ }}
 $('#aExport').onclick=()=>{if(!activeReport())return;const d=activeReport().d;save('sakartvelo-dashboard-'+(SCOPE==='tbilisi'?'tbilisi-':'')+stamp()+'.csv',['class,segments,length_km,share_pct',...Object.entries(d.classes).map(([k,v])=>[k,v.n,v.km.toFixed(3),d.km?(v.km/d.km*100).toFixed(2):''].join(','))].join('\n'),'text/csv')};
-$('#qExport').onclick=()=>{if(!activeReport())return;const q=activeReport().q;save('sakartvelo-quality-'+(SCOPE==='tbilisi'?'tbilisi-':'')+stamp()+'.csv',['class,attribute,applicable_km,available_km,missing_km,coverage_pct',...Object.entries(q.classes).flatMap(([k,c])=>Object.entries(c.attrs).map(([id,v])=>[k,id,v.total.toFixed(3),v.known.toFixed(3),(v.total-v.known).toFixed(3),v.total?(v.known/v.total*100).toFixed(2):''].join(',')))].join('\n'),'text/csv')};
+$('#qExport').onclick=()=>{if(!activeReport())return;const q=activeReport().q;
+ save('sakartvelo-quality-'+SCOPE+'-'+stamp()+'.csv',['scope,class,attribute,eligible_km,recognized_km,missing_km,other_recorded_km,unresolved_km',
+ ...Object.entries(q.classes).flatMap(([c,p])=>Object.entries(p.attrs).map(([id,v])=>[SCOPE,c,id,...['total','known','missing','other','unresolved'].map(k=>Number(v[k]||0).toFixed(3))].join(',')))].join('\n'),'text/csv')
+};
 let timer;const render=()=>{clearTimeout(timer);timer=setTimeout(draw,90)};
 const tw={};function count(id,v){const e=$(id),a=tw[id]||0,t=performance.now();tw[id]=v;(function s(n){const k=Math.min(1,(n-t)/450);e.textContent=Math.round(a+(v-a)*k).toLocaleString();if(k<1)requestAnimationFrame(s)})(t)}
-function draw(){const fs=[],base=[],pc={},pt={};let tot=0,unp=0;
- for(const f of DB.values()){const p=f.properties;decorate(p);if(pass(p,'cat'))base.push(f);if(pass(p,'cls'))pc[p.cls]=(pc[p.cls]||0)+p.km;if(TH&&pass(p,'cat'))pt[p[THEMES[TH].key]]=(pt[p[THEMES[TH].key]]||0)+p.km;
-  if(pass(p)){fs.push(f);tot+=p.km;if(p.sc==='unpaved')unp+=p.km}}
+function* mergedRoads(){for(const [id,f] of DB)if(!S.local||!localMemo?.roads.has(id))yield f;if(S.local&&localMemo)yield* localMemo.roads.values()}
+function draw(){const fs=[],base=[],pc={},pt={};let tot=0,unp=0,known=0;
+ for(const f of mergedRoads()){const p=f.properties;decorate(p);if(pass(p,'cat'))base.push(f);if(pass(p,'cls'))pc[p.cls]=(pc[p.cls]||0)+p.km;if(TH&&pass(p,'cat'))pt[p[THEMES[TH].key]]=(pt[p[THEMES[TH].key]]||0)+p.km;
+  if(pass(p)){fs.push(f);tot+=p.km;if(p.sc==='paved'||p.sc==='unpaved')known+=p.km;if(p.sc==='unpaved')unp+=p.km}}
  map.getSource('roads')?.setData({type:'FeatureCollection',features:fs,attribution:'© OpenStreetMap contributors, ODbL'});CURRENT=fs;
- if(DB.size){count('#kN',fs.length);count('#kK',Math.round(tot))}else{$('#kN').textContent=$('#kK').textContent='–'};$('#kU').textContent=tot?Math.round(unp/tot*100):'–';
+ if(DB.size){count('#kN',fs.length);count('#kK',Math.round(tot))}else{$('#kN').textContent=$('#kK').textContent='–'};$('#kU').textContent=known?Math.round(unp/known*100):'–';
  const set=(pre,obj)=>{const m=Math.max(1,...Object.values(obj));document.querySelectorAll(`[id^="${pre}v-"]`).forEach(e=>{const k=e.id.slice(pre.length+2),v=obj[k]||0;e.textContent=v?Math.round(v).toLocaleString()+' km':'–';$(`#${pre}b-${k}`).style.width=v/m*100+'%'})};
- set('',pc);if(TH)set('c',pt);updLegend();ANALYTICS={d:aggregate(fs),q:aggregate(base)};paintAnalytics()}
+ set('',pc);if(TH)set('c',pt);updLegend();ANALYTICS={d:aggregate(fs),q:aggregate(base)};if(SCOPE==='viewport')VIEW_REPORT=viewReport();paintAnalytics()}
 // ---------- ui ----------
 const row=(id,k,label,col,h,on,bs)=>`<label class="row${on?'':' off'}" style="--c:${col};--h:${h}px;--bs:${bs||'solid'}"><input type="checkbox" data-k="${k}"${on?' checked':''}><span class="sw"></span><span>${label}</span><span class="v" id="${id}v-${k}">–</span><span class="bar"><i id="${id}b-${k}"></i></span></label>`;
 function buildCls(){const r=c=>row('',c[0],clsName(c[0]),cc(c),c[6],S.cls.has(c[0]),c[0]==='path'?'dotted':c[0]==='track'?'dashed':'solid');
  $('#cls').innerHTML=`<div class="grp"><b>${t('mainLoaded')}</b></div>`+CLS.slice(0,MAIN).map(r).join('')+`<div class="grp"><b>${t('localRoads')}</b><label><input type="checkbox" id="loc"${S.local?' checked':''}>${t('load')}</label></div>`+CLS.slice(MAIN).map(r).join('')+`<p class="note">${t('clsNote')}</p>`;render()}
-$('#cls').onchange=e=>{const i=e.target;if(i.id==='loc'){S.local=i.checked;if(S.local&&map.getZoom()<9.5)map.easeTo({zoom:10});loadView();render();return}const k=i.dataset.k;i.checked?S.cls.add(k):S.cls.delete(k);i.closest('.row').classList.toggle('off',!i.checked);render()};
+$('#cls').onchange=e=>{const i=e.target;if(i.id==='loc'){S.local=i.checked;if(S.local&&!localMemo)$('#study-note').textContent=t('studyChooseHint');render();return}const k=i.dataset.k;i.checked?S.cls.add(k):S.cls.delete(k);i.closest('.row').classList.toggle('off',!i.checked);render()};
 function legendUI(){const L=$('#leg');if(!TH){L.innerHTML='';return}L.innerHTML=THEMES[TH].L.map(l=>row('c',l[0],thName(TH,l[0]),tl(l),5,!H.has(l[0]))).join('');render()}
 $('#leg').onchange=e=>{const i=e.target,k=i.dataset.k;i.checked?H.delete(k):H.add(k);i.closest('.row').classList.toggle('off',!i.checked);render()};
 document.querySelectorAll('[data-th]').forEach(c=>c.onchange=()=>{document.querySelectorAll('[data-th]').forEach(o=>{if(o!==c)o.checked=false});TH=c.checked?c.dataset.th:null;H=new Set();
- if(TH==='grade'){S.local=true;S.cls.add('track');if(map.getZoom()<9.5)map.easeTo({zoom:10});loadView()}buildCls();legendUI();recolor()});
+ if(TH==='grade'){S.local=true;S.cls.add('track');$('#study-note').textContent=t('studyChooseHint')}buildCls();legendUI();recolor()});
 
 let REPORT=null, REPORT_DATE='', HISTORY=[], SCOPE='national', reportPromise;
 let CITY_REPORT=null,CITY_REPORT_DATE='',CITY_REPORT_ERROR=false,cityReportPending=null;
-function activeReport(){return SCOPE==='tbilisi'?CITY_REPORT:REPORT&&SCOPE==='national'?REPORT:ANALYTICS}
+function activeReport(){return SCOPE==='viewport'?VIEW_REPORT:SCOPE==='tbilisi'?CITY_REPORT:REPORT&&SCOPE==='national'?REPORT:ANALYTICS}
+function viewReport(){
+ const box=viewBox(), all=[], selected=[];
+ for(const f of mergedRoads()){
+  if(!pass(f.properties,'cat'))continue;
+  const k=AtlasMethods.visibleLength(f.geometry.coordinates,box);
+  if(k<=0)continue;
+  const sample={properties:{...f.properties,km:k}};
+  all.push(sample);if(pass(f.properties))selected.push(sample)
+ }
+ return {d:aggregate(selected),q:aggregate(all)};
+}
+
 const nationalKeys={surface:'surface',speed:'speed',lit:'lighting',name:'name_ref',grade:'track_grade'};
 Object.assign(I18N.en,{tabHistory:'History',analysisScope:'Analysis scope',national:'National snapshot',loaded:'Loaded selection',reportUnavailable:'National snapshot unavailable; showing loaded selection',historyIntro:'Monthly national snapshots. Changes reflect mapping activity, not necessarily construction.',trend:'Monthly trend',metric:'Metric',totalLength:'Mapped length',observations:'Observations',exportHistory:'Export history · CSV',historyEmpty:'No validated monthly observations yet. Run the updated data workflow.',historyLoading:'Loading historical statistics…',dashIntro:'Road network composition and infrastructure attributes.',coverageHint:'All mapped ways are eligible for surface, speed, lighting and name/reference. Track grade applies only to tracks. Usability is not accuracy.',qualityLayerHint:'Number of usable surface, speed and lighting values.'});
 
-function adaptProfile(p){const attrs={};for(const [k,v] of Object.entries(nationalKeys)){const a=p.coverage[v];attrs[k]={total:a.eligible.km,known:a.usable.km,tagged:a.tagged.km}}const km=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.km]));const sp=km(p.speed);return {n:p.total.ways,km:p.total.km,attrs,surface:km(p.surface),lighting:km(p.lighting),speed:{a:sp.le30||0,b:sp['31_50']||0,c:sp['51_70']||0,d:sp.gt70||0,none:sp.unknown||0}}}
+function adaptProfile(p){const attrs={};for(const [k,v] of Object.entries(nationalKeys)){const a=p.coverage[v];attrs[k]={total:a.eligible.km,known:a.usable.km,missing:a.missing?.km??0,other:a.other?.km??0,unresolved:a.unresolved?.km??0}}const km=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.km]));const sp=km(p.speed);const lighting=km(p.lighting);lighting.unk=lighting.unknown||0;return {n:p.total.ways,km:p.total.km,attrs,surface:km(p.surface),lighting,speed:{a:sp.le30||0,b:sp['31_50']||0,c:sp['51_70']||0,d:sp.gt70||0,none:sp.unknown||0}}}
 function adaptReport(s){if(s.schema!==1||s.complete!==true||!s.national||!s.classes)throw Error('Invalid analytics schema');const a=adaptProfile(s.national);a.classes=Object.fromEntries(Object.entries(s.classes).map(([k,v])=>[k,adaptProfile(v)]));return {d:a,q:a}}
 const remoteDataURL=new URLSearchParams(location.search).get('data');
 const directFile=location.protocol==='file:';
-const pendingSnapshots=new Map();
-window.receiveSnapshot=(name,data)=>pendingSnapshots.get(name)?.resolve(JSON.stringify(data));
-function localSnapshot(name){
- const existing=pendingSnapshots.get(name);
- if(existing)return existing.promise;
- let resolve,reject;
- const promise=new Promise((ok,fail)=>{resolve=ok;reject=fail});
- pendingSnapshots.set(name,{promise,resolve});
- const script=document.createElement('script');
- script.src='snapshot/'+encodeURIComponent(name)+'.js';
- script.onerror=()=>reject(Error('Missing snapshot: '+name));
- script.onload=()=>reject(Error('Invalid snapshot: '+name));
- document.head.append(script);
- return promise.finally(()=>{pendingSnapshots.delete(name);script.remove()});
-}
 async function dataset(name){
  if(!/^[a-z0-9_-]+\.(?:geojson|json)$/.test(name))throw Error('Invalid dataset name');
- if(directFile&&!remoteDataURL)return localSnapshot(name);
+ if(directFile&&!remoteDataURL)throw Error('Serve the atlas over HTTP to load local data');
  const base=new URL(remoteDataURL?remoteDataURL.replace(/\/?$/,'/'):'data/',location.href);
  if(!['https:','http:'].includes(base.protocol))throw Error('Use an HTTP(S) data source');
- if(remoteDataURL||!window.packedSnapshotFiles?.includes(name)){
-  const response=await fetch(new URL(name,base),{cache:'no-cache'});
-  if(response.ok)return response.text();
-  if(response.status!==404)throw Error(name+' · HTTP '+response.status);
- }
- const packed=await fetch(new URL('../snapshot/'+name+'.js',base));
- if(!packed.ok)throw Error('Snapshot unavailable: '+name);
- const body=await packed.text(),prefix='window.receiveSnapshot('+JSON.stringify(name)+',';
- if(!body.startsWith(prefix)||!body.endsWith(');\n'))throw Error('Invalid snapshot: '+name);
- return body.slice(prefix.length,-3);
+ const response=await fetch(new URL(name,base),{cache:'no-cache',signal:AbortSignal.timeout(25000)});
+ if(!response.ok)throw Error(name+' · HTTP '+response.status);
+ return response.text();
 }
 async function reportJSON(name){return JSON.parse(await dataset(name))}
-function loadReports(){if(reportPromise)return reportPromise;$('#historyStatus').textContent=t('historyLoading');reportPromise=Promise.allSettled([reportJSON('stats.json').then(s=>{REPORT=adaptReport(s);REPORT_DATE=s.updated;paintAnalytics()}),reportJSON('history.json').then(h=>{if(h.schema!==1||!Array.isArray(h.months))throw Error('Invalid history');HISTORY=h.months.filter(x=>x.national&&x.classes&&/^\d{4}-\d{2}$/.test(x.month)).sort((a,b)=>a.month.localeCompare(b.month));paintHistory()})]).then(()=>{paintAnalytics();paintHistory()});return reportPromise}
-for(const id of ['analysisScope','qualityScopeSelect'])$('#'+id).onchange=e=>{SCOPE=e.target.value;$('#analysisScope').value=$('#qualityScopeSelect').value=SCOPE;paintAnalytics();if(SCOPE==='tbilisi')loadCityReport()};
+function loadReports(){if(reportPromise)return reportPromise;$('#historyStatus').textContent=t('historyLoading');reportPromise=Promise.allSettled([reportJSON('stats.json').then(async s=>{const snapshot=await meta();if(snapshot?.updated!==s.updated)throw Error('Road report is not from current snapshot');REPORT=adaptReport(s);REPORT_DATE=s.updated;paintAnalytics()}),reportJSON('history.json').then(h=>{if(h.schema!==1||h.method!=='sakartvelo-coverage-v1'||!Array.isArray(h.months))throw Error('Invalid history');HISTORY=h.months.filter(x=>x.national&&x.classes&&/^\d{4}-\d{2}$/.test(x.month)).sort((a,b)=>a.month.localeCompare(b.month));paintHistory()})]).then(()=>{paintAnalytics();paintHistory()});return reportPromise}
+for(const id of ['analysisScope','qualityScopeSelect'])$('#'+id).onchange=e=>{SCOPE=e.target.value;$('#analysisScope').value=$('#qualityScopeSelect').value=SCOPE;paintAnalytics();if(SCOPE==='tbilisi')loadCityReport();if(SCOPE==='viewport'){VIEW_REPORT=viewReport();paintAnalytics()}};
 function historyRows(){const cls=$('#historyClass').value,metric=$('#historyMetric').value;return HISTORY.flatMap(h=>{const p=cls==='all'?h.national:h.classes[cls];if(!p)return [];const a=p.coverage[metric];const val=metric==='km'?p.total.km:metric==='ways'?p.total.ways:a?.eligible.km?100*a.usable.km/a.eligible.km:null;return [{month:h.month,value:val}]})}
 function paintHistory(){const el=$('#historyClass'),old=el.value||'all';el.innerHTML='<option value="all">'+t('national')+'</option>'+CLS.map(c=>`<option value="${c[0]}">${clsName(c[0])}</option>`).join('');el.value=old;const rows=historyRows();renderPeriodComparison(rows);const valid=rows.filter(r=>Number.isFinite(r.value));$('#historyStatus').textContent=rows.length?rows.length+' · '+rows[0].month+' — '+rows.at(-1).month:t('historyEmpty');$('#historyExport').disabled=!rows.length;const metric=$('#historyMetric').value,unit=metric==='km'?' km':metric==='ways'?'':'%',f=v=>v==null?'–':v.toLocaleString(undefined,{maximumFractionDigits:metric==='km'?1:metric==='ways'?0:1})+unit;$('#historyTable').innerHTML=rows.length?'<table class="a-table"><thead><tr><th>'+t('tabHistory')+'</th><th>'+t('metric')+'</th></tr></thead><tbody>'+rows.slice().reverse().map(r=>`<tr><td>${esc(r.month)}</td><td>${f(r.value)}</td></tr>`).join('')+'</tbody></table>':'';if(!valid.length){$('#historyChart').innerHTML='';return}const last=valid.at(-1).value,first=valid[0].value;const max=unit==='%'?100:Math.max(1,...valid.map(r=>r.value))*1.05;const x=i=>28+i*266/Math.max(1,rows.length-1),y=v=>120-v/max*104;let path='',prev=false;rows.forEach((r,i)=>{if(r.value==null){prev=false;return}path+=(prev?'L':'M')+x(i)+' '+y(r.value)+' ';prev=true});const svg=`<svg class="history-chart" viewBox="0 0 312 145" role="img" aria-label="${esc(t('trend'))}"><g stroke="var(--ln)">${[0,.5,1].map(v=>`<path d="M28 ${y(v*max)}H294"/>`).join('')}</g><g fill="var(--mut)" font-size="8">${[0,.5,1].map(v=>`<text x="24" y="${y(v*max)+3}" text-anchor="end">${Math.round(v*max).toLocaleString(undefined,{notation:'compact'})}</text>`).join('')}<text x="28" y="140">${esc(rows[0].month)}</text>${rows.length>1?`<text x="294" y="140" text-anchor="end">${esc(rows.at(-1).month)}</text>`:''}</g><path d="${path}" fill="none" stroke="var(--b)" stroke-width="2"/>${rows.map((r,i)=>r.value==null?'':`<circle cx="${x(i)}" cy="${y(r.value)}" r="3" fill="var(--b)"><title>${esc(r.month)}: ${f(r.value)}</title></circle>`).join('')}</svg>`;$('#historyChart').innerHTML=`<div class="history-value">${f(last)}</div><div class="history-change">${valid.length>1?(last-first>=0?'+':'')+f(last-first)+(unit==='%'?' (percentage points)':''):esc(valid[0].month)}</div>${svg}`}
 $('#historyMetric').onchange=paintHistory;$('#historyClass').onchange=paintHistory;$('#historyExport').onclick=()=>save('sakartvelo-history-'+stamp()+'.csv','month,class,metric,value\n'+historyRows().map(r=>[r.month,$('#historyClass').value,$('#historyMetric').value,r.value??''].join(',')).join('\n'),'text/csv');
 
 // ---------- map ----------
 const fallback=()=>({version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':DARK?'#000000':'#eeeeee'}}]});
-const map=new maplibregl.Map({container:'map',style:STY(),bounds:BOUNDS,fitBoundsOptions:{padding:30},attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false,touchPitch:false,keyboard:true,maxPitch:0,minPitch:0,bearing:0});
+let renderer=window.maplibregl;
+try{if(!document.createElement('canvas').getContext('webgl2'))renderer=window.AtlasCanvas}catch{renderer=window.AtlasCanvas}
+if(!renderer)renderer=window.AtlasCanvas;
+if(!renderer||!window.AtlasMethods){
+ $('#base-status').textContent='Map engine could not load. Serve the repository over HTTP with an internet connection and reload.';
+ throw Error('Map engine unavailable');
+}
+const map=new renderer.Map({container:'map',style:STY(),bounds:BOUNDS,fitBoundsOptions:{padding:30},attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false,touchPitch:false,keyboard:true,maxPitch:0,minPitch:0,bearing:0});
 map.touchZoomRotate.disableRotation();map.keyboard?.disableRotation?.();map.dragRotate.disable();
-map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right');
+map.addControl(new renderer.NavigationControl({showCompass:false}),'top-right');map.addControl(new renderer.ScaleControl({unit:'metric'}),'bottom-right');
 map.addControl({onAdd(){const e=document.createElement('div');e.className='maplibregl-ctrl lg';e.id='lg';return e},onRemove(){}},'bottom-right');
 map.addControl({onAdd(){const e=document.createElement('div');e.className='maplibregl-ctrl lg';e.id='cityKey';e.style.display='none';return e},onRemove(){}},'bottom-right');
 // language toggle lives in the top bar next to the LinkedIn icon; wire clicks here
@@ -482,10 +535,15 @@ function updLegend(){const e=$('#lg');if(!e)return;const k=$('#cityKey'),active=
  for(const k of railSelected)o+=k==='active'&&$('#railTheme').value==='kind'?'<div><i class="rail-active-swatch"></i>'+t(RAIL_TYPES[k].label)+'</div>':li(railColor(k),t(RAIL_TYPES[k].label),3,k==='disused'?'dashed':['abandoned','razed'].includes(k)?'dotted':'solid');if(railSelected.size&&$('#railTheme').value!=='kind')o+=railKeyHTML(true);e.innerHTML=o;e.style.display=o?'block':'none'}
 const W=(c,m)=>['interpolate',['linear'],['zoom'],5,c[5][0]*m,10,c[5][1]*m,16,c[5][2]*m];
 function colour(){const gr=NA[DARK?1:0];if(!TH)return['match',['get','cls'],...CLS.flatMap(c=>[c[0],cc(c)]),gr];return['match',['get',THEMES[TH].key],...THEMES[TH].L.flatMap(l=>[l[0],tl(l)]),gr]}
-function recolor(){if(!map.getLayer('speed-lbl'))return;CLS.forEach(c=>map.setPaintProperty('r-'+c[0],'line-color',colour()));map.setLayoutProperty('speed-lbl','visibility',TH==='speed'?'visible':'none');syncRoadVisibility();render()}
+function recolor(){if(!map.getLayer('speed-lbl'))return;CLS.forEach(c=>{
+ const id='r-'+c[0];map.setPaintProperty(id,'line-color',colour());
+ const focus=['in',['get','gap'],['literal',['missing','unresolved','other']]];
+ const widths=TH==='gap'?['interpolate',['linear'],['zoom'],5,['case',focus,2,0.8],10,['case',focus,4,1.2],16,['case',focus,7,2]]:W(c,1);
+ map.setPaintProperty(id,'line-width',widths);
+ });map.setLayoutProperty('speed-lbl','visibility',TH==='speed'?'visible':'none');syncRoadVisibility();render()}
 // lock the map to the initial window: no panning away, no zooming out beyond it
 function lock(){map.setMaxBounds(null);map.setMinZoom(0);map.fitBounds(BOUNDS,{padding:30,animate:false});map.setMinZoom(map.getZoom());map.setMaxBounds(map.getBounds())}
-let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(lock,250)});
+new ResizeObserver(()=>map.resize()).observe($('#map'));
 function setup(){
  const font=(map.getStyle().layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-font'])||{layout:{}}).layout['text-font']||['Noto Sans Regular'];
  map.getStyle().layers.forEach(l=>{if(/road|bridge|tunnel|highway|aeroway|rail/.test(l.id)&&l.type!=='symbol')map.setLayoutProperty(l.id,'visibility','none')});
@@ -509,11 +567,12 @@ async function drawBoundary(){
  }catch(error){console.error(error);$('#base-status').textContent='National boundary unavailable · retry by reloading'}
 }
 let baseTimer;let baseFailed=false;function baseFallback(){if(baseFailed)return;baseFailed=true;clearTimeout(baseTimer);map.setStyle(fallback(),{diff:false});$('#base-status').textContent=LANG==='ka'?'ფონური რუკა მიუწვდომელია':'Basemap unavailable · overlays remain available';}function startBaseTimer(){clearTimeout(baseTimer);baseTimer=setTimeout(()=>{if(!map.getLayer('r-motorway'))baseFallback()},15000)}startBaseTimer();map.on('error',e=>{const msg=String(e.error?.message||'');if(!baseFailed&&(/403|401|Failed to fetch|NetworkError/i.test(msg))&&(!e.sourceId||!['roads','rail','city-grid','city-syntax','metro','georgia-boundary','fresh'].includes(e.sourceId)))baseFallback()});
-map.on('style.load',()=>{clearTimeout(baseTimer);if(DARK){for(const l of map.getStyle().layers){if(l.type==='background')map.setPaintProperty(l.id,'background-color','#000000');else if(l.type==='fill'&&/landcover|landuse|park|background/i.test(l.id))map.setPaintProperty(l.id,'fill-color','#111111');}}setup();drawBoundary();if(!started){started=true;lock();loadMain()}});
+$('#basemap-toggle').onchange=e=>{if(map.setBasemap){map.setBasemap(e.target.checked);if(e.target.checked&&baseFailed){baseFailed=false;$('#base-status').textContent='';map.setStyle(STY())}}else{baseFailed=false;$('#base-status').textContent='';map.setStyle(e.target.checked?STY():fallback(),{diff:false});startBaseTimer()}};
+map.on('style.load',()=>{clearTimeout(baseTimer);if(DARK){for(const l of map.getStyle().layers){if(l.type==='background')map.setPaintProperty(l.id,'background-color','#000000');else if(l.type==='fill'&&/landcover|landuse|park|background/i.test(l.id))map.setPaintProperty(l.id,'fill-color','#111111');}}setup();drawBoundary();if(!started){started=true;lock();if(directFile&&!remoteDataURL){status('Serve over HTTP to load atlas data','See the README for the local preview command.');return}loadMain()}});
 
 CLS.forEach(c=>{map.on('mouseenter','r-'+c[0],()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','r-'+c[0],()=>map.getCanvas().style.cursor='');
  map.on('click','r-'+c[0],e=>{if(cityActive())return;const p=e.features[0].properties,r=(a,b)=>b?`<tr><td>${a}</td><td>${esc(b)}</td></tr>`:'',n=v=>v!=null&&v!=='null'&&v!=='';
-  new maplibregl.Popup({maxWidth:'280px'}).setLngLat(e.lngLat).setHTML(`<div class="pop"><div class="pt">${esc(p.name||p.ref||t('popUnnamed'))}</div><table>${r(t('popClass'),clsName(c[0]))}${p.hw&&p.hw.replace('_link','')!==c[0]?r(t('popOsmType'),p.hw):''}${r(t('popRef'),p.ref)}${p.tg&&p.tg!=='na'?r(t('popGrade'),thName('grade',p.tg)):''}${r(t('popSurface'),p.surface)}${r(t('popSpeed'),n(p.speed)?p.speed+' km/h':t('notTagged'))}${r(t('popLight'),thName('lit',p.lit))}${r(t('popLength'),p.km+' km')}</table>${qualityInspect(p)}<a href="https://www.openstreetmap.org/way/${p.id}" target="_blank" rel="noopener">${t('popEdit')}</a></div>`).addTo(map)})});
+  new renderer.Popup({maxWidth:'280px'}).setLngLat(e.lngLat).setHTML(`<div class="pop"><div class="pt">${esc(p.name||p.ref||t('popUnnamed'))}</div><table>${r(t('popClass'),clsName(c[0]))}${p.hw&&p.hw.replace('_link','')!==c[0]?r(t('popOsmType'),p.hw):''}${r(t('popRef'),p.ref)}${p.tg&&p.tg!=='na'?r(t('popGrade'),thName('grade',p.tg)):''}${r(t('popSurface'),p.surface)}${r(t('popSpeed'),n(p.speed)?p.speed+' km/h':t('notTagged'))}${r(t('popLight'),thName('lit',p.lit))}${r(t('popLength'),p.km+' km')}</table>${qualityInspect(p)}<a href="https://www.openstreetmap.org/way/${p.id}" target="_blank" rel="noopener">${t('popEdit')}</a></div>`).addTo(map)})});
 map.on('moveend',loadView);
 $('#replay').onclick=async()=>{
  if(busy)return;
@@ -530,7 +589,7 @@ $('#replay').onclick=async()=>{
   console.error(error);status('Live refresh unavailable','Saved snapshot retained',100);
  }finally{busy--}
 };
-$('#tm').onclick=()=>{DARK=!DARK;document.documentElement.dataset.theme=DARK?'dark':'light';syncChrome();try{localStorage.setItem('sakartvelo-theme',DARK?'dark':'light')}catch{}buildCls();legendUI();baseFailed=false;$('#base-status').textContent='';map.setStyle(STY(),{diff:false});startBaseTimer()};
+$('#tm').onclick=()=>{DARK=!DARK;document.documentElement.dataset.theme=DARK?'dark':'light';syncChrome();try{localStorage.setItem('sakartvelo-theme',DARK?'dark':'light')}catch{}buildCls();legendUI();baseFailed=false;$('#base-status').textContent='';map.setStyle($('#basemap-toggle').checked?STY():fallback(),{diff:false});startBaseTimer()};
 applyStatic();updLangBtns();buildCls();
 // Railway geometry is requested only after a category is enabled.
 async function loadRail(){if(railDone||railPending||!railSelected.size)return;railFailed=false;railUI();$('#railStatus').textContent=t('stLoadingRail');busy++;
@@ -545,7 +604,7 @@ async function loadRail(){if(railDone||railPending||!railSelected.size)return;ra
  finally{busy--;railPending=null;railUI();updLegend()}})();await railPending;}
 document.querySelectorAll('[data-rail]').forEach(e=>{e.checked=false;e.addEventListener('change',()=>{e.checked?railSelected.add(e.dataset.rail):railSelected.delete(e.dataset.rail);railUI();updLegend();loadRail()})});
 $('#railRetry').onclick=loadRail;$('#railAll').onclick=()=>{const on=railSelected.size!==Object.keys(RAIL_TYPES).length;for(const e of document.querySelectorAll('[data-rail]')){e.checked=on;if(on)railSelected.add(e.dataset.rail);else railSelected.delete(e.dataset.rail)}railUI();updLegend();if(on)loadRail()};
-for(const k of Object.keys(RAIL_TYPES)){map.on('click','rail-'+k,e=>{const p=e.features[0].properties;new maplibregl.Popup({maxWidth:'280px'}).setLngLat(e.lngLat).setHTML(`<div class="pop"><div class="pt">${esc(p.name||p.ref||t('railUnnamed'))}</div><p>${t(RAIL_TYPES[k].label)}</p><p>${esc(p.km)} km</p>${p.railway?'<p>OSM: '+esc(p.railway)+'</p>':''}${p.operator?'<p>'+esc(p.operator)+'</p>':''}<p>${t('railGauge')}: ${esc(p.gauge||t('notTagged'))}${/^\d+$/.test(p.gauge)?' mm':''}</p><p>${t('railElectric')}: ${esc(p.electrified||t('notTagged'))}</p>${p.voltage?'<p>Voltage: '+esc(p.voltage)+' V</p>':''}${p.frequency?'<p>Frequency: '+esc(p.frequency)+' Hz</p>':''}<a href="https://www.openstreetmap.org/way/${Number(p.id)}" target="_blank" rel="noopener">${t('popEdit')}</a></div>`).addTo(map)});map.on('mouseenter','rail-'+k,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','rail-'+k,()=>map.getCanvas().style.cursor='')}
+for(const k of Object.keys(RAIL_TYPES)){map.on('click','rail-'+k,e=>{const p=e.features[0].properties;new renderer.Popup({maxWidth:'280px'}).setLngLat(e.lngLat).setHTML(`<div class="pop"><div class="pt">${esc(p.name||p.ref||t('railUnnamed'))}</div><p>${t(RAIL_TYPES[k].label)}</p><p>${esc(p.km)} km</p>${p.railway?'<p>OSM: '+esc(p.railway)+'</p>':''}${p.operator?'<p>'+esc(p.operator)+'</p>':''}<p>${t('railGauge')}: ${esc(p.gauge||t('notTagged'))}${/^\d+$/.test(p.gauge)?' mm':''}</p><p>${t('railElectric')}: ${esc(p.electrified||t('notTagged'))}</p>${p.voltage?'<p>Voltage: '+esc(p.voltage)+' V</p>':''}${p.frequency?'<p>Frequency: '+esc(p.frequency)+' Hz</p>':''}<a href="https://www.openstreetmap.org/way/${Number(p.id)}" target="_blank" rel="noopener">${t('popEdit')}</a></div>`).addTo(map)});map.on('mouseenter','rail-'+k,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','rail-'+k,()=>map.getCanvas().style.cursor='')}
 applyStatic();railUI();
 // Independent metro overlay, not part of railway lifecycle selection.
 let METRO={type:'FeatureCollection',features:[]},metroLoaded=false,metroPending=false;
@@ -559,19 +618,15 @@ const wkt=geometry=>{const line=points=>points.map(c=>c.join(' ')).join(',');ret
 const toCSV=fs=>{const k=['id','cls','hw','name','ref','surface','tg','speed','lit','km'],q=v=>`"${String(v??'').replace(/"/g,'""')}"`;return[k.concat('wkt').join(',')].concat(fs.map(f=>k.map(c=>q(f.properties[c])).join(',')+','+q(wkt(f.geometry)))).join('\n')};
 $('#dlG').onclick=()=>CURRENT.length?save(`sakartvelo-roads-${stamp()}.geojson`,toGJ(CURRENT),'application/geo+json'):0;
 $('#dlC').onclick=()=>CURRENT.length?save(`sakartvelo-roads-${stamp()}.csv`,toCSV(CURRENT),'text/csv'):0;
-$('#dlAll').onclick=async()=>{const m=$('#dlMsg'),out=new Map();busy++;
- try{for(const tier of[1,2,3]){const l=TIERS[tier].filter(c=>S.cls.has(c)&&(tier<3||S.local));if(!l.length)continue;m.textContent=t('stFetching').replace('{x}',l.join(', '));status(t('stPrep'),l.join(', '),tier*30);
-   if(await loadStatic(tier)){for(const f of DB.values())if(l.includes(f.properties.cls))out.set(f.properties.id,f)}else throw Error('Snapshot group unavailable')}
-  const fs=[...out.values()].filter(f=>pass(f.properties));save(`sakartvelo-roads-country-${stamp()}.geojson`,toGJ(fs),'application/geo+json');m.textContent=t('stSaved').replace('{n}',fs.length.toLocaleString());status(t('stDlReady'),'',100)}
- catch(e){m.textContent=t('stDlFail')}busy--};
-
+$('#dlAll').onclick=()=>{window.open('https://github.com/dd-mak/sakartvelo/tree/main/data','_blank','noopener')};
+$('#dlAll').dataset.i18n='sourceDatasets';
 // Independent overlay controls and experimental Tbilisi grid.
 Object.assign(I18N.en,{allRoads:'Show all roads',allRoadsHint:'Hide the road overlay without changing filters or railway visibility.',qualityLabels:'Show road data quality labels (zoom 13+)',qInspect:'Attribute quality',qAvailable:'Available',qMissing:'Missing / unusable',cityAnalysis:'Tbilisi · Urban analysis',cityHint:'Experimental study window, not an administrative boundary. Saved OSM points and 225 m hexagonal grid cells.',cityFocus:'Zoom to Tbilisi',cityCategory:'POI category',cityAll:'All supported POIs',cityEducation:'Education',cityHealth:'Healthcare',cityCommerce:'Retail shops',cityDensity:'POI density',cityDensityHint:'Mapped POIs per 225 m hexagonal grid cell; warmer, darker cells have more points.',cityRetry:'Retry POI data',cityLoading:'Loading Tbilisi POIs…',cityCount:'Mapped POIs',cityCell:'POIs in cell',cityUnavailable:'POI data unavailable',cityNone:'No matching mapped POIs'});
 
 function cityActive(){return $('#cityDensity').checked&&(isSyntax()?Boolean(syntaxData?.features.length):cityGrid.features.length>0)}
 function syncRoadVisibility(){const on=$('#roadsVisible').checked,dim=cityActive();for(const c of CLS){if(map.getLayer('r-'+c[0])){map.setLayoutProperty('r-'+c[0],'visibility',on?'visible':'none');map.setPaintProperty('r-'+c[0],'line-opacity',dim?.14:1)}}for(const [id,show] of [['speed-lbl',TH==='speed'],['quality-label',$('#qualityLabels').checked],['fresh',true]])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on&&show&&!dim?'visible':'none');updLegend()}
 $('#roadsVisible').onchange=syncRoadVisibility;$('#qualityLabels').onchange=syncRoadVisibility;
-function qualityInspect(p){return '<div class="q-inspect"><strong>'+esc(t('qInspect'))+'</strong>'+ATTR.filter(a=>a[2](p)).map(a=>'<div><span>'+esc(t(a[1]))+'</span><span style="color:var('+(a[3](p)?'--g':'--mut')+')">'+esc(t(a[3](p)?'qAvailable':'qMissing'))+'</span></div>').join('')+'</div>'}
+function qualityInspect(p){return '<div class="q-inspect"><strong>'+esc(t('qInspect'))+'</strong>'+ATTR.filter(a=>a[2](p)).map(a=>'<div><span>'+esc(t(a[1]))+'</span><span style="color:var('+(a[3](p)?'--g':'--mut')+')">'+esc(t('q.'+statusOf(p,a[0])))+'</span></div>').join('')+'</div>'}
 // Fisher–Jenks optimal natural breaks, weighted by frequency of each distinct count.
 // custom blue–violet–magenta sequential scale sequential palette (Brewer & Harrower).
 const POI_COLORS=['#bde8ff','#65b5f4','#7255df','#d438a0','#9c124c'];
@@ -606,7 +661,7 @@ async function cityLoad(){
  finally{cityPending=false}
 }
 $('#cityFocus').onclick=()=>map.fitBounds(isSyntax()?syntaxBounds():CITY,{padding:28});$('#cityCategory').onchange=()=>{cityPaint();if($('#cityDensity').checked)cityLoad()};$('#cityRetry').onclick=cityLoad;$('#cityDensity').onchange=()=>{const on=$('#cityDensity').checked;syncUrbanLayers();if(on){map.fitBounds(isSyntax()?syntaxBounds():CITY,{padding:28});cityLoad()}};
-map.on('click','city-density',e=>{if(!e.features?.length)return;new maplibregl.Popup().setLngLat(e.lngLat).setText(urbanPopup(e.features[0].properties)).addTo(map)});
+map.on('click','city-density',e=>{if(!e.features?.length)return;new renderer.Popup().setLngLat(e.lngLat).setText(urbanPopup(e.features[0].properties)).addTo(map)});
 Object.assign(I18N.en,{cityTab:'Tbilisi',cityFood:'Food & drink',cityServices:'Public & other services',cityPeak:'Maximum per cell',railAttributes:'Railway attributes',railTheme:'Map display',railLifecycle:'Lifecycle',railGauge:'Track gauge',railElectric:'Electrification',railNarrow:'Narrow (<1435 mm)',railStandard:'Standard (1435 mm)',railBroad:'Broad (>1435 mm)',railOther:'Other / mixed',railOverhead:'Overhead contact line',railThird:'Conductor rail',railYes:'Electrified, type unknown',railNo:'Not electrified',cityCommerce:'Retail shops',cityAll:'All supported POIs',cityHint:'Experimental study window, not an administrative boundary. Mapped OSM features, approximate 225 m hexagonal grid. Food and drink, retail, education, healthcare and other services are mutually exclusive.',cityDensityHint:'Mapped POIs per 225 m hexagon (across flats). Not a census of businesses.'});
 
 Object.assign(I18N.en,{cityLegendTitle:'Mapped POIs per hexagon',cityCells:'cells',cityMax:'Observed maximum',cityZero:'Empty cells not drawn',cityMethod:'Methodology: 225 m hexagonal binning (approx. 0.0438 km² per cell; local metric approximation); Fisher–Jenks natural breaks, up to five classes of occupied cells; custom blue–violet–magenta sequential scale. Breaks recalculate by category, so colours are not directly comparable across categories. Empty cells are not drawn. OSM feature counts are not a census; duplicate establishments may remain. Approximate study window; boundary cells may be partial.'});
@@ -654,7 +709,7 @@ function setupSyntax(){map.addSource('city-syntax',{type:'geojson',data:syntaxDa
 function syntaxClasses(metric){const vals=syntaxData.features.map(f=>f.properties[metric]).filter(v=>typeof v==='number'&&Number.isFinite(v)).sort((a,b)=>a-b);const positive=metric==='choice'?vals.filter(v=>v>0):vals;if(!positive.length)return {vals,bins:vals.length?[{min:0,max:0,color:'#87919A',count:vals.length}]:[]};const cuts=[...new Set([positive[0],...Array.from({length:4},(_,i)=>positive[Math.floor((positive.length-1)*(i+1)/5)])])].sort((a,b)=>a-b);const bins=cuts.map((min,i)=>({min,max:min,color:SYNTAX_COLORS[cuts.length===1?4:Math.round(i*4/(cuts.length-1))],count:0}));let idx=0;for(const v of positive){while(idx+1<bins.length&&v>=bins[idx+1].min)idx++;bins[idx].max=v;bins[idx].count++}if(metric==='choice'&&vals[0]===0)bins.unshift({min:0,max:0,color:'#87919A',count:vals.length-positive.length});return {vals,bins}}
 function syntaxPaint(){if(!isSyntax())return;syntaxChrome();if(!syntaxData){$('#cityStatus').textContent=syntaxError?sw('failed'):($('#cityDensity').checked?sw('loading'):'');syncUrbanLayers();return}const m=urbanMode(),{vals,bins}=syntaxClasses(m);const color=bins.length===1?bins[0].color:bins.length?['step',['number',['get',m],0],bins[0].color,...bins.slice(1).flatMap(b=>[b.min,b.color])]:'#87919A';if(map.getLayer('city-syntax'))map.setPaintProperty('city-syntax','line-color',['case',['==',['typeof',['get',m]],'number'],color,'#87919A']);$('#cityTotal').textContent=vals.length.toLocaleString();$('#cityPeak').textContent=vals.length?vals.at(-1).toLocaleString(undefined,{maximumFractionDigits:3}):'–';const fmt=v=>v.toLocaleString(undefined,{maximumFractionDigits:3});$('#cityKey').innerHTML='<div style="font-weight:700;margin:8px 0 4px">'+sw(m)+'</div>'+[...bins].reverse().map(b=>'<div style="display:flex;align-items:center;gap:7px"><i style="flex:none;background:'+b.color+';height:4px"></i><span>'+fmt(b.min)+(b.min===b.max?'':'–'+fmt(b.max))+'</span><span style="margin-left:auto">'+b.count.toLocaleString()+'</span></div>').join('');$('#cityStatus').textContent='Snapshot: '+String(syntaxMeta.updated).slice(0,10)+' · 800 m';$('#cityRetry').hidden=true;syncUrbanLayers()}
 async function syntaxLoad(){if(syntaxData){syntaxPaint();return}if(syntaxPending)return syntaxPending;syntaxError=false;$('#cityStatus').textContent=sw('loading');$('#cityRetry').hidden=true;syntaxPending=(async()=>{try{const [meta,data]=await Promise.all([reportJSON('tbilisi_syntax_meta.json'),reportJSON('tbilisi_syntax.geojson')]);if(meta.schema!==1||meta.radius_m!==800||data.type!=='FeatureCollection'||!Array.isArray(data.features)||!data.features.length||meta.segments!==data.features.length||!data.features.every(f=>f.geometry?.type==='LineString'&&f.properties&&['integration','choice'].every(k=>typeof f.properties[k]==='number'&&Number.isFinite(f.properties[k]))))throw Error('Invalid published Space Syntax data');syntaxData=data;syntaxMeta=meta;map.getSource('city-syntax')?.setData(data);if(isSyntax())syntaxPaint()}catch(e){syntaxError=true;if(isSyntax()){$('#cityStatus').textContent=sw('failed');$('#cityRetry').hidden=false;syncUrbanLayers()}console.error(e)}finally{syntaxPending=null}})();return syntaxPending}
-map.on('click','city-syntax',e=>{if(!isSyntax()||!$('#cityDensity').checked||!e.features?.length)return;const p=e.features[0].properties;new maplibregl.Popup().setLngLat(e.lngLat).setText('Segment '+p.segment_id+' · '+sw('integration')+': '+Number(p.integration).toFixed(3)+' · '+sw('choice')+': '+Number(p.choice).toFixed(3)+' · '+Number(p.length_m).toFixed(1)+' m').addTo(map)});
+map.on('click','city-syntax',e=>{if(!isSyntax()||!$('#cityDensity').checked||!e.features?.length)return;const p=e.features[0].properties;new renderer.Popup().setLngLat(e.lngLat).setText('Segment '+p.segment_id+' · '+sw('integration')+': '+Number(p.integration).toFixed(3)+' · '+sw('choice')+': '+Number(p.choice).toFixed(3)+' · '+Number(p.length_m).toFixed(1)+' m').addTo(map)});
 
 // Tbilisi quality report: independent, complete live query over the existing POI study window.
 Object.assign(I18N.en,{coverageHint:'Speed and lighting cover all included road classes; track grade applies only to tracks. Coverage measures usable values, not accuracy.',cityQualityScope:'Tbilisi only',cityQualityOpen:'Tbilisi data quality',cityQualityLoading:'Loading Tbilisi roads…',cityQualityError:'Tbilisi road data unavailable. Retry.',cityQualityMethod:'Snapshot roads clipped to the approximate Tbilisi study window. Coverage by mapped road length, not physical accuracy. Map gap controls remain national.'});
@@ -665,8 +720,13 @@ async function loadCityReport(){
  if(CITY_REPORT||cityReportPending)return cityReportPending;
  CITY_REPORT_ERROR=false;paintAnalytics();
  cityReportPending=(async()=>{try{
-  const report=await reportJSON('tbilisi_stats.json');
-  CITY_REPORT=adaptReport(report);CITY_REPORT_DATE=report.updated;
+  const payload=await studyPayload('tbilisi'),rows=new Map();
+  for(const e of payload.elements){const f=feat(e);if(!f)continue;
+   const k=AtlasMethods.visibleLength(f.geometry.coordinates,studies.tbilisi);
+   if(k>0){f.properties.km=k;rows.set(f.properties.id,f)}
+  }
+  if(!rows.size)throw Error('Empty city snapshot');
+  const d=aggregate(rows.values());CITY_REPORT={d,q:d};CITY_REPORT_DATE=payload.osm3s?.timestamp_osm_base||'';
  }catch(error){CITY_REPORT_ERROR=true;console.error('Tbilisi quality',error)}
  finally{cityReportPending=null;paintAnalytics()}})();
  return cityReportPending;
@@ -675,10 +735,15 @@ $('#cityDashRetry').onclick=$('#cityQualityRetry').onclick=loadCityReport;
 $('#openCityQuality').onclick=()=>{SCOPE='tbilisi';$('#analysisScope').value=$('#qualityScopeSelect').value=SCOPE;setPanel('quality');paintAnalytics();loadCityReport()};
 
 $('#cityRetry').onclick=()=>cityLoad();
+for(const button of document.querySelectorAll('[data-urban="integration"],[data-urban="choice"]')){
+ button.disabled=true;button.title='No validated space-syntax snapshot in this build';
+}
 for(const button of document.querySelectorAll('[data-urban]'))button.onclick=()=>{const select=$('#urbanMode');select.value=button.dataset.urban;for(const b of document.querySelectorAll('[data-urban]'))b.setAttribute('aria-pressed',String(b===button));select.dispatchEvent(new Event('change'));};
 urbanChrome();applyStatic();
 
 // Georgian replaces the reference project's secondary language.
+Object.assign(I18N.en,{sourceDatasets:'Source datasets on GitHub',litAutomatic:'Automatic',litLimited:'Limited','th.lit.automatic':'Automatic','th.lit.limited':'Limited',coverageHint:'Speed excludes paths; track grade applies only to tracks. Recognized values are not verified for accuracy.',basemap:'Basemap',viewport:'Current map view',visibleLoaded:'Visible part of loaded roads',studyPick:'Study window',studyChoose:'Choose a city',studyLoad:'Load local roads in this view',studyZoom:'Zoom in closer before requesting local roads.',studyChooseHint:'Choose a saved city or load a small view.',studyLoading:'Loading local roads…',studyError:'Local roads unavailable. The previous data was kept.',studyLive:'Live OpenStreetMap view',mapAttribute:'Show on map',qualityUnit:'Lengths in km. Unresolved means the source could not distinguish an absent tag from an unsupported value. No eligible roads is shown as a dash.',gapsHint:'Highlight road-tag status. Missing tags do not mean missing roads.',cityQualityMethod:'Tbilisi study window only. Lengths are clipped to this window.',intro:'Mapped main roads load first. Choose a city or load local roads for a small map view.',historyIntro:'Comparable monthly snapshots of the Georgia extract. One observation is a baseline, not a trend.','q.known':'Recognized','q.missing':'Missing','q.other':'Other','q.unresolved':'Unresolved','q.na':'Not applicable'});
+Object.assign(I18N.ka,{sourceDatasets:'მონაცემები GitHub-ზე',litAutomatic:'ავტომატური',litLimited:'შეზღუდული','th.lit.automatic':'ავტომატური','th.lit.limited':'შეზღუდული',basemap:'ფონური რუკა',viewport:'რუკის ხილული არე',visibleLoaded:'ჩატვირთული გზების ხილული ნაწილი',studyPick:'კვლევის არეალი',studyChoose:'აირჩიეთ ქალაქი',studyLoad:'ხილული არეალის გზების ჩატვირთვა',studyZoom:'ადგილობრივი გზებისთვის გაადიდეთ რუკა.',studyChooseHint:'აირჩიეთ ქალაქი ან მცირე არეალი.',studyLoading:'ადგილობრივი გზები იტვირთება…',studyError:'ადგილობრივი გზები მიუწვდომელია. წინა მონაცემები შენახულია.',studyLive:'OpenStreetMap-ის მიმდინარე მონაცემები',mapAttribute:'რუკაზე ჩვენება',qualityUnit:'სიგრძე კილომეტრებში. „გაურკვეველი“ ნიშნავს, რომ წყარო არ განასხვავებს დაკარგულ და ამოუცნობ მნიშვნელობებს.', 'q.known':'ცნობილი','q.missing':'არ არის','q.other':'სხვა','q.unresolved':'გაურკვეველი','q.na':'არ გამოიყენება',cityQualityMethod:'მხოლოდ თბილისის კვლევის არეალი.'});
 Object.assign(I18N.ka,{
  "doctitle":"საქართველო",
  "title":"საქართველო",
@@ -722,7 +787,7 @@ Object.assign(I18N.ka,{
 );
 applyStatic();
 </script>
-<script src="atlas-review.js"></script><script>
+<script>
 if(typeof chartSelection==='undefined')window.chartSelection=null;
 if(typeof renderPeriodComparison==='undefined')window.renderPeriodComparison=function(rows){const valid=rows.filter(r=>Number.isFinite(r.value));const el=document.getElementById('periodCompare');if(valid.length<2){el.textContent='';return}const a=valid[0],b=valid.at(-1);el.innerHTML='<div class="city-metrics"><div><span>'+a.month+'</span><b>'+a.value.toLocaleString(undefined,{maximumFractionDigits:1})+'</b></div><div><span>'+b.month+'</span><b>'+b.value.toLocaleString(undefined,{maximumFractionDigits:1})+'</b></div></div>'};
 </script>
@@ -737,7 +802,7 @@ const section=(panel,title)=>{const e=el('section');e.className='extra-tools';co
 const search=section('map',['Find on map','რუკაზე ძიება']), form=el('form'), input=el('input'), submit=el('button'), result=el('div'), hint=el('p');input.type='search';input.autocomplete='off';submit.type='submit';result.className='search-results';hint.className='note';result.setAttribute('aria-live','polite');form.append(input,submit);search.e.append(form,hint,result);
 const places=[['Tbilisi','თბილისი',44.8271,41.7151],['Batumi','ბათუმი',41.6367,41.6168],['Kutaisi','ქუთაისი',42.705,42.2679],['Rustavi','რუსთავი',44.993,41.55],['Gori','გორი',44.108,41.9816],['Poti','ფოთი',41.671,42.146],['Zugdidi','ზუგდიდი',41.87,42.51],['Telavi','თელავი',45.473,41.919],['Sokhumi','სოხუმი',41.02,43.00],['Tskhinvali','ცხინვალი',43.97,42.23],['Akhaltsikhe','ახალციხე',42.98,41.64],['Mtskheta','მცხეთა',44.72,41.84]];
 let marker;
-function focus(lon,lat){if(marker)marker.remove();marker=new maplibregl.Marker({color:'#777'}).setLngLat([lon,lat]).addTo(map);map.easeTo({center:[lon,lat],zoom:Math.max(12,map.getZoom())});}
+function focus(lon,lat){if(marker)marker.remove();marker=new renderer.Marker({color:'#777'}).setLngLat([lon,lat]).addTo(map);map.easeTo({center:[lon,lat],zoom:Math.max(12,map.getZoom())});}
 form.addEventListener('submit',ev=>{ev.preventDefault();result.replaceChildren();const q=input.value.trim();if(!q)return;const m=q.match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/);if(m){const lat=+m[1],lon=+m[2];if(Math.abs(lat)<=90&&Math.abs(lon)<=180){focus(lon,lat);return}}const key=q.toLocaleLowerCase();let count=0;function add(label,fn){const b=el('button',label);b.type='button';b.onclick=fn;result.append(b);count++}for(const [en,ka,x,y] of places)if((en+' '+ka).toLocaleLowerCase().includes(key))add(tr(en,ka),()=>focus(x,y));const seen=new Set();for(const f of DB.values()){const p=f.properties,n=p.name||p.ref;if(!n||seen.has(n)||!((p.name||'')+' '+(p.ref||'')).toLocaleLowerCase().includes(key))continue;const c=f.geometry?.coordinates;if(f.geometry.type!=='LineString'||!c?.length)continue;seen.add(n);add(n,()=>focus(...c[Math.floor(c.length/2)]));if(count>=20)break}if(!count)result.textContent=tr('No match in loaded roads or listed settlements.','ჩატვირთულ გზებში ან დასახლებებში შედეგი ვერ მოიძებნა.');});
 const rail=section('rail',['Railway statistics','რკინიგზის სტატისტიკა']),railButton=el('button'),railBody=el('div'),railHint=el('p');railHint.className='note';railButton.type='button';rail.e.append(railButton,railHint,railBody);
 function table(rows){const t=el('table');for(const [a,b] of rows){const row=el('tr');row.append(el('td',a),el('td',b));t.append(row)}return t}
