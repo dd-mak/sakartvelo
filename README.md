@@ -2,14 +2,16 @@
 
 A bilingual OpenStreetMap street atlas and urban analysis tool for Georgia, inspired by [Sierra Leone Road Network](https://github.com/dd-mak/slroads).
 
-**Preview locally:** Download and extract the repository ZIP. On Windows, double-click **Start-Sakartvelo.cmd** with Python 3 installed. On other systems run `python3 preview.py`. The preview only listens on your computer; close the launcher or press Ctrl+C to stop it. Open the URL printed in the terminal if your browser does not open. Opening `index.html` directly is not supported.
+**[Open Sakartvelo](https://dd-mak.github.io/sakartvelo/)** in your browser; nothing to install.
+
+**Local development preview:** Download and extract the repository ZIP. On Windows, double-click **Start-Sakartvelo.cmd** with Python 3 installed. On other systems run `python3 preview.py`. The preview only listens on your computer; close the launcher or press Ctrl+C to stop it. Open the URL printed in the terminal if your browser does not open. Opening `index.html` directly is not supported.
 
 ## What to try
 
 - **Map → Study window:** open Tbilisi, Batumi, Kutaisi, Sokhumi or Tskhinvali. The saved city snapshots load without an Overpass request. For other places, zoom into a small area and choose **Load local roads in this view**. Local roads are loaded one window at a time; the national overview does not download every residential street.
 - **Data quality → Current map view → Show on map · Street lighting:** see recognized, missing, other recorded, and unresolved lengths in a colour-coded table. Pan or zoom to recompute lengths; click a road for its details and OpenStreetMap link. Export the same quality categories to CSV.
 - **Dashboard / History:** compare road classes using the national extract or the loaded selection. History currently contains one comparable monthly observation, not a trend. A newer national download does not silently relabel an older report.
-- **Railways / Tbilisi:** inspect rail lifecycle, gauge and electrification; explore Tbilisi's mapped POI density, functional diversity and straight-line healthcare proximity. Space-syntax options are unavailable because no validated snapshot ships with the repository.
+- **Railways / Tbilisi:** inspect rail lifecycle, gauge and electrification; explore Tbilisi's mapped POI density, functional diversity and straight-line healthcare proximity. The optional **POI dots** layer starts off and can be used separately from the analysis grid. Density dots follow the POI category; proximity dots show the facilities used by that analysis. Space-syntax options are unavailable because no validated snapshot ships with the repository.
 
 ## Data and interpretation
 

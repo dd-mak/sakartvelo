@@ -22,3 +22,30 @@
 .leaflet-container .lg{background:var(--paper)!important;color:var(--ink);min-width:100px}
 .leaflet-container .leaflet-popup-content-wrapper,.leaflet-container .leaflet-popup-tip{background:var(--paper);color:var(--ink);border-radius:0}
 .leaflet-container .leaflet-tooltip{font:inherit}
+
+/* Open-water teal for controls; warm clay is reserved for supporting accents. */
+:root{--ink:#183433;--mut:#52685f;--ln:#d9e5df;--bg:#edf5f1;--paper:#fcfdfa;--tx2:#314c48;--g:#067569;--b:#087568;--panel:#f2f7f3;--selection:#00665b;--control-hover:#e5f3ee;--control-edge:#a4bcb2;--warm:#aa5438;--active-wash:#dff1ea}
+[data-theme=dark]{--ink:#e3f1eb;--mut:#a4bdb3;--ln:#304941;--bg:#172d29;--paper:#122521;--tx2:#c0d3cb;--g:#82d9c3;--b:#8adcc7;--panel:#19332d;--selection:#9fe7d2;--control-hover:#244139;--control-edge:#5b8073;--warm:#efa98e;--active-wash:#274b41}
+#top{box-shadow:0 1px 0 var(--ln);border-top:2px solid var(--b)}
+#top b{letter-spacing:.015em}
+#tools-panel .tabs{padding:5px 7px;gap:2px;border-bottom:1px solid var(--ln)}
+#tools-panel .tabs button:nth-child(n){min-height:36px;border:0;border-bottom:2px solid transparent}
+#tools-panel .tabs button:nth-child(n)[aria-selected=true]{background:var(--active-wash);border-bottom-color:var(--b);color:var(--selection)}
+#tools-panel :is(h1,h2,.a-title){color:var(--ink)}
+#tools-panel :is(.extra-tools h2,#citySection .urban-head h2){letter-spacing:.01em;text-transform:none;font-size:15px}
+#nationalIntro,#citySection .urban-head{border-inline-start:3px solid var(--warm)}
+#citySection .urban-head{padding-inline-start:10px;margin-bottom:12px}
+#study-tools{padding:12px 14px;background:var(--panel)}
+#tools-panel #load-local-view,#tools-panel #cityFocus{color:var(--selection);border-color:var(--control-edge)}
+#urban-layers{background:var(--panel);border:1px solid var(--ln);padding:9px 11px;margin:8px 0 12px}
+#urban-layers .opt{min-height:37px;padding:6px 1px}
+#urban-layers .opt b{color:var(--ink)}
+#urban-layers small{max-width:48ch}
+#poi-dots-label b::after{content:'';width:5px;height:5px;background:var(--warm);border-radius:50%;display:inline-block;margin-inline-start:8px;vertical-align:middle}
+#pointState:empty{display:none}
+#citySection #urbanCatalog button[aria-pressed=true],#citySection #poiChoices button[aria-pressed=true]{background:var(--active-wash);color:var(--selection)}
+#tools-panel :is(button,input,select,summary):focus-visible{outline:2px solid var(--selection);outline-offset:1px}
+@media(max-width:760px){
+ #tools-panel .tabs button:nth-child(n){min-height:40px}
+ #urban-layers .opt{min-height:41px}
+}

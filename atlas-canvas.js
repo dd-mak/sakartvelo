@@ -35,6 +35,7 @@
   constructor(o){
    this.box=document.getElementById(o.container);this.leaf=L.map(this.box,{zoomControl:false,preferCanvas:true,zoomSnap:.25,maxZoom:19});
    this.touchZoomRotate={disableRotation:noop};this.keyboard={disableRotation:noop};this.dragRotate={disable:noop};
+   this.leaf.createPane('smallDots').style.zIndex='455';
    this.handlers=new Map();this.sources=new Map();this.layers=new Map();this.output=new Map();this.dirty=new Set();
    this.leaf.fitBounds(bounds(o.bounds),{padding:[22,22],animate:false});
    this.leaf.on('moveend',()=>{this.invalidate();this.emit('moveend')});
@@ -93,7 +94,9 @@
     const v=(key,f,alt)=>value(l.paint?.[key],f.properties,z)??alt;
     const group=L.geoJSON({type:'FeatureCollection',features},{
      interactive:hit, smoothFactor:1.25,
-     style:f=>l.type==='fill'?{stroke:false,fill:true,fillColor:v('fill-color',f,'#3878a6'),fillOpacity:v('fill-opacity',f,.4)}:
+     pointToLayer:(f,latlng)=>L.circleMarker(latlng,{interactive:hit,pane:'smallDots',radius:v('circle-radius',f,1.5)}),
+
+     style:f=>l.type==='circle'?{radius:v('circle-radius',f,1.5),fill:true,fillColor:v('circle-color',f,'#402318'),fillOpacity:v('circle-opacity',f,.88),color:v('circle-stroke-color',f,'#fff'),weight:v('circle-stroke-width',f,.55),opacity:1}:l.type==='fill'?{stroke:false,fill:true,fillColor:v('fill-color',f,'#3878a6'),fillOpacity:v('fill-opacity',f,.4)}:
       {color:v('line-color',f,'#555'),opacity:v('line-opacity',f,1),weight:v('line-width',f,2),dashArray:(l.paint?.['line-dasharray']||[]).map(x=>x*3).join(' ')||null},
      onEachFeature:(f,path)=>{if(hit)path.on('click',e=>this.emit(hitKey,{lngLat:{lng:e.latlng.lng,lat:e.latlng.lat},features:[f]}))}
     });
