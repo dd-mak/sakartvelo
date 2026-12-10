@@ -186,7 +186,7 @@ body{font:13px/1.45 Arial,system-ui,sans-serif}#top{height:42px;padding:0 12px}#
 <div id="wrap">
 <aside id="tools-panel">
  <nav class="tabs" role="tablist" aria-label="Workspace"><button role="tab" id="tab-map" aria-controls="panel-map" aria-selected="true" data-panel="map" data-i18n="tabMap">Map</button><button role="tab" id="tab-dashboard" aria-controls="panel-dashboard" aria-selected="false" tabindex="-1" data-panel="dashboard" data-i18n="tabDash">Dashboard</button><button role="tab" id="tab-quality" aria-controls="panel-quality" aria-selected="false" tabindex="-1" data-panel="quality" data-i18n="tabQuality">Data quality</button><button role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1" data-panel="history" data-i18n="tabHistory">History</button><button role="tab" id="tab-rail" aria-controls="panel-rail" aria-selected="false" tabindex="-1" data-panel="rail" data-i18n="railways">Railways</button><button role="tab" id="tab-city" aria-controls="panel-city" aria-selected="false" tabindex="-1" data-panel="city" data-i18n="cityTab">Tbilisi</button></nav><div id="networkControls"><label><input type="checkbox" id="roadsVisible" checked><span data-i18n="allRoads">Show all roads</span></label></div>
- <section id="nationalIntro"><h1 data-i18n-html="h1">Georgia</h1><p data-i18n="intro">The national road network from OpenStreetMap. Main roads (tertiary and above) load on arrival; local roads load on request.</p></section>
+ <section id="nationalIntro"><h1 data-i18n-html="h1">Georgia</h1><p data-i18n="intro">The national road network from OpenStreetMap. Main roads load first. Zoom in to see local roads across Georgia.</p></section>
  <div class="kpi" id="nationalKpi"><div><b id="kN">–</b><span data-i18n="segments">segments</span></div><div><b id="kK">–</b><span data-i18n="km">km</span></div><div><b id="kU">–</b><span data-i18n="unpaved">% unpaved</span></div></div>
 
 <div id="panel-map" role="tabpanel" aria-labelledby="tab-map">
@@ -267,8 +267,8 @@ en:{
  grade:'Track grade',gradeHint:'Tracks classified by firmness, grade 1 (solid) to 5 (soft). Other roads in grey.',
  overlay:'Overlay',railway:'Railway',railwayHint:'Rail lines only, without tags.',
  roadClasses:'Road classes',
- mainLoaded:'Main roads · loaded',localRoads:'Local roads',load:'Load',
- clsNote:'Local-road groups load on request after zooming in. Tracks and paths are hidden by default: tick them to show.',
+ mainLoaded:'Main roads · loaded',localRoads:'Local roads',load:'Show local roads',
+ clsNote:'Local roads appear as you zoom in. Tracks and paths are off by default; tick their classes to show them.',
  download:'Download',dlAll:'Whole country, current selection',replay:'Reload live from OpenStreetMap',
  dlMsg:'GeoJSON and CSV export the roads currently shown.',
  darkMode:'Dark mode',lightMode:'Light mode',
@@ -278,7 +278,7 @@ en:{
  stStarting:'Starting…',stLoadingMain:'Loading main roads from OpenStreetMap',stConnecting:'Connecting…',
  stReadingSnapshot:'Reading saved snapshot…',stLoadingMainShort:'Loading main roads',stMainLoaded:'Main roads loaded',
  stMainMissing:'Main roads loaded, {n} tile(s) missing',stSnapshot:'Snapshot',
- stLocalOn:'Local roads on',stZoomIn:'Zoom in to level 10 to load the local-road groups',stLocalLoaded:'Local roads loaded',
+ stLocalOn:'Local roads on',stZoomIn:'Zoom in to see local roads',stLocalLoaded:'Local roads loaded',
  stLoadingLocal:'Loading local roads',stArea:'Area',stBusy:'Service busy',stPanRetry:'Pan the map to retry',
  stLoadingRail:'Loading railway',stFromOSM:'From OpenStreetMap',stRailLoaded:'Railway loaded',stTickRetry:'Tick again to retry',
  stPrep:'Preparing download',stFetching:'Fetching {x} from OpenStreetMap…',stDlReady:'Download ready',
@@ -309,7 +309,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&'
 let DARK=false;try{const v=localStorage.getItem('sakartvelo-theme');DARK=v?v==='dark':matchMedia('(prefers-color-scheme:dark)').matches}catch{}
 document.documentElement.dataset.theme=DARK?'dark':'light';
 const cc=c=>DARK?c[7]:c[2],tl=l=>DARK?l[3]:l[2],STY=()=>`https://tiles.openfreemap.org/styles/${DARK?'dark':'positron'}`;
-let S={cls:new Set(CLS.map(c=>c[0]).filter(k=>!OFF.includes(k))),local:false},TH=null,H=new Set(),DB=new Map(),cells=new Set(),busy=0,staticOK={},CURRENT=[],GEN=0,RAIL={type:'FeatureCollection',features:[]},railDone=false,started=false,BYTES=0;const mb=()=>(BYTES/1048576).toFixed(1)+' MB';
+let S={cls:new Set(CLS.map(c=>c[0]).filter(k=>!OFF.includes(k))),local:true},TH=null,H=new Set(),DB=new Map(),cells=new Set(),busy=0,staticOK={},CURRENT=[],GEN=0,RAIL={type:'FeatureCollection',features:[]},railDone=false,started=false,BYTES=0;const mb=()=>(BYTES/1048576).toFixed(1)+' MB';
 // ---------- data ----------
 const km=a=>{let d=0;for(let i=1;i<a.length;i++){const[x1,y1]=a[i-1],[x2,y2]=a[i],p=Math.PI/180,h=Math.sin((y2-y1)*p/2)**2+Math.cos(y1*p)*Math.cos(y2*p)*Math.sin((x2-x1)*p/2)**2;d+=12742*Math.asin(Math.sqrt(h))}return d};
 const spBin=s=>s==null||!Number.isFinite(+s)||+s<=0?'none':s<=30?'a':s<=50?'b':s<=70?'c':'d';
@@ -374,32 +374,91 @@ function studyPayload(name){
 }
 let localMemo=null, requestNo=0;
 function viewBox(){const b=map.getBounds();return [b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]}
-function loadView(){if(SCOPE==='viewport')render();paintPoiView()}
-async function loadLocal(name){
- if(map.getZoom()<10&&!name){$('#study-note').textContent=t('studyZoom');return}
- const serial=++requestNo, box=name?studies[name]:viewBox();
- if(!name&&(box[2]-box[0]>.25||box[3]-box[1]>.18)){$('#study-note').textContent=t('studyZoom');return}
- $('#study-note').textContent=t('studyLoading');$('#load-local-view').disabled=true;
+function loadView(){if(SCOPE==='viewport')render();paintPoiView();scheduleLocal()}
+const MIN_LOCAL_ZOOM=12, TILE_CACHE_LIMIT=48;
+let chosenStudy='', localKey='', localTimer, gridRequest, localStatus=null;
+const gridTiles=new Map();
+function localText(key,detail=''){
+ localStatus=[key,detail];$('#study-note').textContent=(key?t(key):'')+detail;
+}
+function setLocal(next){localMemo=next;render()}
+function localGrid(){
+ if(!gridRequest)gridRequest=(async()=>{
+  const [grid,snapshot]=await Promise.all([reportJSON('local-roads-grid.json'),meta()]);
+  if(grid.version!==1||grid.step!==0.125||!Array.isArray(grid.tiles)||!grid.ways||grid.updated!==snapshot?.updated)throw Error('Local road grid and national snapshot do not match');
+  return {...grid,tiles:new Set(grid.tiles)};
+ })().catch(e=>{gridRequest=null;throw e});
+ return gridRequest;
+}
+function cellNames(box,grid){
+ const out=[];
+ for(let x=Math.floor(box[0]/grid.step);x<=Math.floor(box[2]/grid.step);x++){
+  for(let y=Math.floor(box[1]/grid.step);y<=Math.floor(box[3]/grid.step);y++){
+   const key=x+'-'+y;if(grid.tiles.has(key))out.push(key);
+  }
+ }
+ return out;
+}
+function roadCell(key,version){
+ if(gridTiles.has(key)){const cached=gridTiles.get(key);gridTiles.delete(key);gridTiles.set(key,cached);return cached}
+ const pending=dataset('local-roads-'+key+'.geojson',version).then(JSON.parse).then(fc=>{
+  if(fc.type!=='FeatureCollection'||!Array.isArray(fc.features))throw Error('Invalid local road tile '+key);
+  for(const f of fc.features){const p=f.properties;p.sc=AtlasMethods.surface(p.surface);p.sp=spBin(p.speed)}
+  return fc.features;
+ }).catch(e=>{if(gridTiles.get(key)===pending)gridTiles.delete(key);throw e});
+ gridTiles.set(key,pending);
+ while(gridTiles.size>TILE_CACHE_LIMIT)gridTiles.delete(gridTiles.keys().next().value);
+ return pending;
+}
+function scheduleLocal(){
+ clearTimeout(localTimer);requestNo++;
+ if(!S.local){localKey='';if(localMemo)setLocal(null);localText('studyOff');return}
+ localTimer=setTimeout(()=>loadLocal(),180);
+}
+async function loadLocal(force=false){
+ clearTimeout(localTimer);
+ const serial=++requestNo, box=viewBox();
+ if(!S.local){localKey='';if(localMemo)setLocal(null);localText('studyOff');return}
+ const cx=(box[0]+box[2])/2,cy=(box[1]+box[3])/2;
+ if(chosenStudy){
+  const [w,s,e,n]=studies[chosenStudy];
+  if(cx<w||cx>e||cy<s||cy>n){chosenStudy='';$('#study-select').value=''}
+ }
+ const name=chosenStudy;
+ if((map.getZoom()<MIN_LOCAL_ZOOM&&(!name||map.getZoom()<10))||box[2]-box[0]>.55||box[3]-box[1]>.35){
+  localKey='';if(localMemo)setLocal(null);localText('studyZoom');return
+ }
  try{
-  const payload=name?await studyPayload(name):null;
-  const rows=payload?payload.elements:await ovp(cellQ(TIERS[3],[box[1],box[0],box[3],box[2]]));
-  if(requestNo!==serial)return;
+  const grid=name?null:await localGrid();
+  if(serial!==requestNo)return;
+  const keys=name?[]:cellNames(box,grid), key=name?'city:'+name:'grid:'+keys.join(',');
+  if(!force&&key===localKey&&localMemo)return;
+  if(localMemo&&localKey!==key)setLocal(null);
+  localText('studyLoading');
   const roads=new Map();
-  for(const e of rows){const f=feat(e);if(f&&CI[f.properties.cls]>=MAIN)roads.set(f.properties.id,f)}
-  localMemo={roads,label:name?$('#study-select').selectedOptions[0].textContent:t('studyLive'),date:payload?.osm3s?.timestamp_osm_base||''};
-  S.local=true;buildCls();render();
-  $('#study-note').textContent=localMemo.label+' · '+fmt(roads.size)+' '+t('segments')+(localMemo.date?' · '+localMemo.date.slice(0,10):'');
- }catch(e){if(serial===requestNo)$('#study-note').textContent=t('studyError');console.warn('Local roads',e)}
- finally{if(serial===requestNo)$('#load-local-view').disabled=false}
+  let date, label;
+  if(name){
+   const payload=await studyPayload(name);date=payload.osm3s?.timestamp_osm_base||'';
+   for(const e of payload.elements){const f=feat(e);if(f&&CI[f.properties.cls]>=MAIN)roads.set(f.properties.id,f)}
+   label=$('#study-select').selectedOptions[0].textContent;
+  }else{
+   date=grid.updated;
+   const chunks=await Promise.all(keys.map(k=>roadCell(k,date)));
+   for(const features of chunks)for(const f of features)roads.set(f.properties.id,f);
+  }
+  if(serial!==requestNo)return;
+  localKey=key;
+  setLocal({roads,label,date});
+  const detail=' · '+fmt(roads.size)+' '+t('segments')+(date?' · '+date.slice(0,10):'');
+  localText(label?'':roads.size?'studyGrid':'studyEmpty',label?label+detail:roads.size?detail:'');
+ }catch(e){if(serial===requestNo){localText('studyGridError');console.warn('Local roads',e)}}
 }
 $('#study-select').onchange=e=>{
- const name=e.target.value;if(!name)return;const [w,s,east,n]=studies[name];
- map.fitBounds([[w,s],[east,n]],{padding:25,animate:false});loadLocal(name)
+ chosenStudy=e.target.value;S.local=true;buildCls();
+ if(chosenStudy){const [w,s,east,n]=studies[chosenStudy];map.fitBounds([[w,s],[east,n]],{padding:25,animate:false})}
+ scheduleLocal();
 };
-$('#load-local-view').onclick=()=>{const b=viewBox();const name=Object.keys(studies).find(k=>{const a=studies[k];return b[0]>=a[0]&&b[1]>=a[1]&&b[2]<=a[2]&&b[3]<=a[3]});
- if(name)$('#study-select').value=name;else $('#study-select').value='';
- loadLocal(name)
-};
+$('#load-local-view').onclick=()=>{chosenStudy='';$('#study-select').value='';S.local=true;buildCls();loadLocal(true)};
 // ---------- filtering ----------
 function pass(p,skip){if(TH==='quality'||TH==='gap')decorate(p);if(skip!=='cls'&&!(S.cls.has(p.cls)&&(CI[p.cls]<MAIN||S.local)))return false;if(skip!=='cat'&&TH&&H.has(p[THEMES[TH].key]))return false;return true}
 const statusOf=AtlasMethods.state;
@@ -451,12 +510,12 @@ function draw(){const fs=[],base=[],pc={},pt={};let tot=0,unp=0,known=0;
 const row=(id,k,label,col,h,on,bs)=>`<label class="row${on?'':' off'}" style="--c:${col};--h:${h}px;--bs:${bs||'solid'}"><input type="checkbox" data-k="${k}"${on?' checked':''}><span class="sw"></span><span>${label}</span><span class="v" id="${id}v-${k}">–</span><span class="bar"><i id="${id}b-${k}"></i></span></label>`;
 function buildCls(){const r=c=>row('',c[0],clsName(c[0]),cc(c),c[6],S.cls.has(c[0]),c[0]==='path'?'dotted':c[0]==='track'?'dashed':'solid');
  $('#cls').innerHTML=`<div class="grp"><b>${t('mainLoaded')}</b></div>`+CLS.slice(0,MAIN).map(r).join('')+`<div class="grp"><b>${t('localRoads')}</b><label><input type="checkbox" id="loc"${S.local?' checked':''}>${t('load')}</label></div>`+CLS.slice(MAIN).map(r).join('')+`<p class="note">${t('clsNote')}</p>`;render()}
-$('#cls').onchange=e=>{const i=e.target;if(i.id==='loc'){S.local=i.checked;if(S.local&&!localMemo)$('#study-note').textContent=t('studyChooseHint');render();return}const k=i.dataset.k;i.checked?S.cls.add(k):S.cls.delete(k);i.closest('.row').classList.toggle('off',!i.checked);render()};
+$('#cls').onchange=e=>{const i=e.target;if(i.id==='loc'){S.local=i.checked;render();scheduleLocal();return}const k=i.dataset.k;i.checked?S.cls.add(k):S.cls.delete(k);i.closest('.row').classList.toggle('off',!i.checked);render()};
 const displayBands=th=>{const bins=THEMES[th].L;return th==='speed'||th==='grade'?[...bins.filter(b=>b[0]!=='none').reverse(),...bins.filter(b=>b[0]==='none')]:bins};
 function legendUI(){const L=$('#leg');if(!TH){L.innerHTML='';return}L.innerHTML=displayBands(TH).map(l=>row('c',l[0],thName(TH,l[0]),tl(l),5,!H.has(l[0]))).join('');render()}
 $('#leg').onchange=e=>{const i=e.target,k=i.dataset.k;i.checked?H.delete(k):H.add(k);i.closest('.row').classList.toggle('off',!i.checked);render()};
 document.querySelectorAll('[data-th]').forEach(c=>c.onchange=()=>{document.querySelectorAll('[data-th]').forEach(o=>{if(o!==c)o.checked=false});TH=c.checked?c.dataset.th:null;H=new Set();
- if(TH==='grade'){S.local=true;S.cls.add('track');$('#study-note').textContent=t('studyChooseHint')}buildCls();legendUI();recolor()});
+ if(TH==='grade'){S.local=true;S.cls.add('track');scheduleLocal()}buildCls();legendUI();recolor()});
 
 let REPORT=null, REPORT_DATE='', HISTORY=[], SCOPE='national', reportPromise;
 let CITY_REPORT=null,CITY_REPORT_DATE='',CITY_REPORT_ERROR=false,cityReportPending=null;
@@ -480,12 +539,13 @@ function adaptProfile(p){const attrs={};for(const [k,v] of Object.entries(nation
 function adaptReport(s){if(s.schema!==1||s.complete!==true||!s.national||!s.classes)throw Error('Invalid analytics schema');const a=adaptProfile(s.national);a.classes=Object.fromEntries(Object.entries(s.classes).map(([k,v])=>[k,adaptProfile(v)]));return {d:a,q:a}}
 const remoteDataURL=new URLSearchParams(location.search).get('data');
 const directFile=location.protocol==='file:';
-async function dataset(name){
+async function dataset(name,version){
  if(!/^[a-z0-9_-]+\.(?:geojson|json)$/.test(name))throw Error('Invalid dataset name');
  if(directFile&&!remoteDataURL)throw Error('Serve the atlas over HTTP to load local data');
  const base=new URL(remoteDataURL?remoteDataURL.replace(/\/?$/,'/'):'data/',location.href);
  if(!['https:','http:'].includes(base.protocol))throw Error('Use an HTTP(S) data source');
- const response=await fetch(new URL(name,base),{cache:'no-cache',signal:AbortSignal.timeout(25000)});
+ const url=new URL(name,base);if(version)url.searchParams.set('v',version);
+ const response=await fetch(url,{cache:version?'default':'no-cache',signal:AbortSignal.timeout(25000)});
  if(!response.ok)throw Error(name+' · HTTP '+response.status);
  return response.text();
 }
@@ -519,7 +579,7 @@ function applyStatic(){document.documentElement.lang=LANG==='ka'?'ka':'en';docum
  document.querySelectorAll('[data-i18n-html]').forEach(e=>{e.innerHTML=t(e.getAttribute('data-i18n-html'))});
  syncChrome();$('#dlMsg').textContent=t('dlMsg')}
 function setLang(l){LANG=l==='ka'?'ka':'en';
- applyStatic();updLangBtns();buildCls();legendUI();updLegend();srcNote();render();paintHistory();railUI();cityPaint()}
+ applyStatic();if(localStatus)localText(...localStatus);updLangBtns();buildCls();legendUI();updLegend();srcNote();render();paintHistory();railUI();cityPaint()}
 // compact "what is shown now" key (no title)
 const RAIL_TYPES={active:{label:'railActive',colors:['#222222','#eeeeee'],dash:null},disused:{label:'railDisused',colors:['#6d83a0','#9cb2cd'],dash:[4,2]},abandoned:{label:'railAbandoned',colors:['#A04C60','#F095AA'],dash:[1,2.5]},razed:{label:'railRazed',colors:['#777D86','#AEB7C3'],dash:[1,4]}};
 const railSelected=new Set();let railPending=null,railFailed=false;
@@ -535,7 +595,7 @@ function railUI(){ $('#railSummary').textContent=railSelected.size?railSelected.
 function railKind(tags){const types=['rail','narrow_gauge'];for(const k of ['razed','abandoned','disused']){if(tags.railway===k||types.includes(tags[k+':railway'])||((types.includes(tags.railway))&&tags[k]==='yes'))return k}return types.includes(tags.railway)?'active':null}
 function updLegend(){const e=$('#lg');if(!e)return;const k=$('#cityKey'),active=$('#cityDensity').checked;document.querySelector('aside').dataset.analysis=String(active);if(k)k.style.display=active&&cityActive()?'block':'none';if(active){e.style.display='none';return;}const li=(c,l,h,bs)=>`<div style="--c:${c};--h:${h}px;--bs:${bs||'solid'}"><i></i>${l}</div>`;let o='';
  if(!$('#roadsVisible').checked||cityActive())o='';else if(TH)o=displayBands(TH).filter(l=>!H.has(l[0])).map(l=>li(tl(l),thName(TH,l[0]),3)).join('');
- else o=CLS.filter(c=>S.cls.has(c[0])&&(CI[c[0]]<MAIN||S.local)).map(c=>li(cc(c),clsName(c[0]),Math.min(c[6],4),c[0]==='path'?'dotted':c[0]==='track'?'dashed':'solid')).join('');
+ else o=CLS.filter(c=>S.cls.has(c[0])&&(CI[c[0]]<MAIN||(S.local&&localMemo?.roads.size))).map(c=>li(cc(c),clsName(c[0]),Math.min(c[6],4),c[0]==='path'?'dotted':c[0]==='track'?'dashed':'solid')).join('');
  for(const k of railSelected)o+=k==='active'&&$('#railTheme').value==='kind'?'<div><i class="rail-active-swatch"></i>'+t(RAIL_TYPES[k].label)+'</div>':li(railColor(k),t(RAIL_TYPES[k].label),3,k==='disused'?'dashed':['abandoned','razed'].includes(k)?'dotted':'solid');if(railSelected.size&&$('#railTheme').value!=='kind')o+=railKeyHTML(true);e.innerHTML=o;e.style.display=o?'block':'none'}
 const W=(c,m)=>['interpolate',['linear'],['zoom'],5,c[5][0]*m,10,c[5][1]*m,16,c[5][2]*m];
 function colour(){const gr=NA[DARK?1:0];if(!TH)return['match',['get','cls'],...CLS.flatMap(c=>[c[0],cc(c)]),gr];return['match',['get',THEMES[TH].key],...THEMES[TH].L.flatMap(l=>[l[0],tl(l)]),gr]}
@@ -572,7 +632,7 @@ async function drawBoundary(){
 }
 let baseTimer;let baseFailed=false;function baseFallback(){if(baseFailed)return;baseFailed=true;clearTimeout(baseTimer);map.setStyle(fallback(),{diff:false});$('#base-status').textContent=LANG==='ka'?'ფონური რუკა მიუწვდომელია':'Basemap unavailable · overlays remain available';}function startBaseTimer(){clearTimeout(baseTimer);baseTimer=setTimeout(()=>{if(!map.getLayer('r-motorway'))baseFallback()},15000)}startBaseTimer();map.on('error',e=>{const msg=String(e.error?.message||'');if(!baseFailed&&(/403|401|Failed to fetch|NetworkError/i.test(msg))&&(!e.sourceId||!['roads','rail','city-grid','city-syntax','metro','georgia-boundary','fresh'].includes(e.sourceId)))baseFallback()});
 $('#basemap-toggle').onchange=e=>{if(map.setBasemap){map.setBasemap(e.target.checked);if(e.target.checked&&baseFailed){baseFailed=false;$('#base-status').textContent='';map.setStyle(STY())}}else{baseFailed=false;$('#base-status').textContent='';map.setStyle(e.target.checked?STY():fallback(),{diff:false});startBaseTimer()}};
-map.on('style.load',()=>{clearTimeout(baseTimer);if(DARK){for(const l of map.getStyle().layers){if(l.type==='background')map.setPaintProperty(l.id,'background-color','#000000');else if(l.type==='fill'&&/landcover|landuse|park|background/i.test(l.id))map.setPaintProperty(l.id,'fill-color','#111111');}}setup();drawBoundary();if(!started){started=true;lock();if(directFile&&!remoteDataURL){status('Serve over HTTP to load atlas data','See the README for the local preview command.');return}loadMain()}});
+map.on('style.load',()=>{clearTimeout(baseTimer);if(DARK){for(const l of map.getStyle().layers){if(l.type==='background')map.setPaintProperty(l.id,'background-color','#000000');else if(l.type==='fill'&&/landcover|landuse|park|background/i.test(l.id))map.setPaintProperty(l.id,'fill-color','#111111');}}setup();drawBoundary();if(!started){started=true;lock();if(directFile&&!remoteDataURL){status('Serve over HTTP to load atlas data','See the README for the local preview command.');return}loadMain();scheduleLocal()}});
 
 CLS.forEach(c=>{map.on('mouseenter','r-'+c[0],()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','r-'+c[0],()=>map.getCanvas().style.cursor='');
  map.on('click','r-'+c[0],e=>{if(cityActive())return;const p=e.features[0].properties,r=(a,b)=>b?`<tr><td>${a}</td><td>${esc(b)}</td></tr>`:'',n=v=>v!=null&&v!=='null'&&v!=='';
@@ -594,7 +654,7 @@ $('#replay').onclick=async()=>{
  }finally{busy--}
 };
 $('#tm').onclick=()=>{DARK=!DARK;document.documentElement.dataset.theme=DARK?'dark':'light';syncChrome();try{localStorage.setItem('sakartvelo-theme',DARK?'dark':'light')}catch{}buildCls();legendUI();baseFailed=false;$('#base-status').textContent='';map.setStyle($('#basemap-toggle').checked?STY():fallback(),{diff:false});startBaseTimer()};
-applyStatic();updLangBtns();buildCls();
+applyStatic();if(localStatus)localText(...localStatus);updLangBtns();buildCls();
 // Railway geometry is requested only after a category is enabled.
 async function loadRail(){if(railDone||railPending||!railSelected.size)return;railFailed=false;railUI();$('#railStatus').textContent=t('stLoadingRail');busy++;
  railPending=(async()=>{try{
@@ -917,6 +977,8 @@ Object.assign(I18N.ka,{
  "c.unclassified":"არაკლასიფიცირებული გზა","c.residential":"საცხოვრებელი ქუჩა","c.track":"საველე გზა","c.service":"მისასვლელი გზა","c.path":"ბილიკი"
 }
 );
+Object.assign(I18N.en,{intro:'Main roads load first. Zoom in to see local roads across Georgia.',load:'Show local roads',clsNote:'Local roads appear as you zoom in. Tracks and paths are off by default; tick their classes to show them.',studyLoad:'Load national snapshot for this view',studyZoom:'Zoom in to see local roads.',studyGrid:'National local-road snapshot',studyEmpty:'No mapped local roads in these snapshot cells.',studyGridError:'Could not load local roads. Try again.',studyOff:'Local roads are hidden.'});
+Object.assign(I18N.ka,{intro:'ჯერ მთავარი გზები იტვირთება. ადგილობრივი გზების სანახავად გაადიდეთ რუკა.',load:'ადგილობრივი გზების ჩვენება',clsNote:'რუკის გადიდებისას ჩანს ადგილობრივი გზები. საველე გზებისა და ბილიკების სანახავად მონიშნეთ მათი კლასები.',studyLoad:'ქვეყნის მონაცემების ჩატვირთვა ამ არეში',studyZoom:'ადგილობრივი გზების სანახავად გაადიდეთ რუკა.',studyGrid:'ქვეყნის ადგილობრივი გზების მონაცემები',studyEmpty:'ამ არეში ადგილობრივი გზები რუკაზე არ არის ასახული.',studyGridError:'ადგილობრივი გზები ვერ ჩაიტვირთა. სცადეთ თავიდან.',studyOff:'ადგილობრივი გზები დამალულია.'});
 applyStatic();
 </script>
 <script>

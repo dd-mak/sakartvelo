@@ -8,7 +8,7 @@ A bilingual OpenStreetMap street atlas and urban analysis tool for Georgia, insp
 
 ## What to try
 
-- **Map → Study window:** open Tbilisi, Batumi, Kutaisi, Sokhumi or Tskhinvali. The saved city snapshots load without an Overpass request. For other places, zoom into a small area and choose **Load local roads in this view**. Local roads are loaded one window at a time; the national overview does not download every residential street.
+- **Local roads nationwide:** Zoom in to load residential and service streets and other local ways for the current map area, without a live Overpass request. Toggle **Show local roads** under Road classes. Tracks and paths remain separate opt-in classes. The **Study window** menu still loads each named city’s bundled snapshot; use **Load national snapshot for this view** to switch back to the national source.
 - **Data quality → Current map view → Show on map · Street lighting:** see recognized, missing, other recorded, and unresolved lengths in a colour-coded table. Pan or zoom to recompute lengths; click a road for its details and OpenStreetMap link. Export the same quality categories to CSV.
 - **Dashboard / History:** compare road classes using the national extract or the loaded selection. History currently contains one comparable monthly observation, not a trend. A newer national download does not silently relabel an older report.
 - **Railways / Tbilisi:** inspect rail lifecycle, gauge and electrification; explore Tbilisi's mapped POI density, functional diversity and straight-line healthcare proximity. The optional **POI dots** layer starts off and can be used separately from the analysis grid. Density dots follow the POI category; proximity dots show the facilities used by that analysis. **POIs in this map view** counts and exports mapped places by category in the visible part of the study window. Space-syntax options are unavailable because no validated snapshot ships with the repository.
@@ -24,5 +24,7 @@ A bilingual OpenStreetMap street atlas and urban analysis tool for Georgia, insp
 - Tbilisi healthcare proximity is straight-line distance, not a walking or accessibility estimate. Mapped service counts are not a census. Rail tags are not confirmation of current operation.
 
 ## Rebuild and verify
+
+Run `python3 build_local_roads.py` whenever the national data is refreshed, before deploying. The grid indexes the tier-3 ways from the national snapshot with unchanged tags and geometries. It must have the same source timestamp as `data/meta.json`.
 
 Run `node build_analytics.cjs` after regenerating the national GeoJSON; run `node --test test-atlas.cjs` to check viewport clipping, tag categories, and that the reports reconcile with the source timestamp. Analytics and history are not rebuilt automatically by this change. `build_snapshots.py` and `build_national.py` read a downloaded Geofabrik PBF; use the same class rules and coverage method before adding any historical comparison.
