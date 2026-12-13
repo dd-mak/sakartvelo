@@ -73,3 +73,130 @@
  #urban-layers .opt{padding:5px 0}
  #map #status{right:7px;bottom:41px}
 }
+
+/* Tbilisi analysis controls and paired metrics */
+#citySection .urban-head {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: 6px;
+}
+#citySection .urban-head h2 { margin: 0; }
+#tools-panel #cityFocus {
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--tbi);
+  background: var(--tbi);
+  color: white;
+  font-weight: 650;
+}
+#citySection #urban-layers input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--tbi);
+}
+#citySection #urban-layers .opt {
+  grid-template-columns: 16px 1fr;
+  align-items: center;
+  padding-block: 6px;
+}
+#citySection :is(#urbanCatalog, #poiChoices) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 6px 0 12px;
+}
+#citySection :is(#urbanCatalog, #poiChoices) button:not([hidden]) {
+  min-height: 34px;
+  padding: 6px 8px;
+  gap: 7px;
+  border: 1px solid var(--ln) !important;
+  text-align: start;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+#citySection #urbanCatalog button[hidden] { display: none; }
+#citySection #urbanCatalog [data-urban="essentials"] { grid-column: 1 / -1; }
+#panel-city #citySection #urbanCatalog button[aria-pressed="true"] {
+  color: var(--tbi-ink);
+  background: var(--tbi-soft);
+  border-color: var(--tbi) !important;
+  font-weight: 700;
+}
+#citySection #urbanCatalog button[aria-pressed="true"]::before {
+  background: var(--tbi-ink);
+  outline-color: var(--tbi-ink);
+}
+#citySection #poiChoices button::before { display: none; }
+#citySection #poiChoices button svg {
+  display: block;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--selection);
+}
+#panel-city #citySection #poiChoices button[aria-pressed="true"] {
+  background: var(--active-wash);
+  border-color: var(--selection) !important;
+  color: var(--selection);
+  font-weight: 700;
+}
+#citySection .city-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 8px 0 12px;
+  background: var(--panel);
+  border-block: 1px solid var(--ln);
+}
+#citySection .city-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px !important;
+  border-inline-start: 3px solid var(--selection);
+}
+#citySection .city-metrics > div:first-child {
+  background: var(--tbi-soft);
+  border-inline-start-color: var(--tbi);
+}
+#citySection .city-metrics b {
+  color: var(--selection);
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.015em;
+}
+#citySection #cityTotal { color: var(--tbi-ink); }
+#citySection .city-metrics span {
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 550;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+#panel-city :is(#poi-view-export, #openCityQuality, .extra-tools > button, #cityRetry) {
+  min-height: 34px;
+  border: 1px solid var(--control-edge);
+  padding: 6px 10px;
+  background: var(--paper);
+  color: var(--selection);
+  font-weight: 650;
+}
+#panel-city #poi-view-status {
+  color: var(--tbi-ink);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+#panel-city button:disabled { opacity: .55; cursor: default; }
+@media (hover: hover) {
+  #tools-panel #cityFocus:hover { filter: brightness(1.13); }
+  #panel-city #citySection button:not(:disabled):not([aria-pressed="true"]):hover {
+    border-color: var(--selection) !important;
+  }
+}
+@media (max-width: 760px) {
+  #citySection :is(#urbanCatalog, #poiChoices) button:not([hidden]),
+  #tools-panel #cityFocus, #panel-city #openCityQuality, #panel-city #poi-view-export {
+    min-height: 40px;
+  }
+}
