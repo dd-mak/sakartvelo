@@ -1,55 +1,46 @@
-name: Compare saved December snapshots
+name: Test change map
 on:
   push:
     branches: [feature/december-map-changes]
     paths: [.github/workflows/compare-december.yml]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  compare:
+  browser:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - run: |
-          mkdir /tmp/base
-          git archive 6b5379fcc3d31b29b63ed8f158d329ec755e089d data | tar -x -C /tmp/base
-          python - <<'PY'
-          import json, pathlib
-          def read(root,name):
-              return json.loads((pathlib.Path(root)/name).read_text())
-          def load(root,rail,date):
-              meta=read(root,'meta.json')
-              assert meta['updated'].startswith(date)
-              names=['rail.geojson'] if rail else sum(meta['files'].values(),[])
-              index={}
-              for name in names:
-                  for f in read(root,name)['features']:
-                      i=f['properties']['id']
-                      assert i not in index
-                      index[i]=f
-              return index
-          rows=[]
-          for kind,expected in [('roads',[2033,6459,371]),('rail',[22,162,1])]:
-              old=load('/tmp/base/data',kind=='rail','2026-12-07')
-              new=load('data',kind=='rail','2026-12-27')
-              counts=[0]*3
-              for i in sorted(old.keys()|new.keys()):
-                  a,b=old.get(i),new.get(i)
-                  if a==b:continue
-                  s=0 if not a else 2 if not b else 1
-                  counts[s]+=1
-                  line=(b or a)['geometry']['coordinates']
-                  prev=a['geometry']['coordinates'] if a and b and a['geometry']!=b['geometry'] else None
-                  rows.append(dict(kind=kind,status=s,before=a and a['properties'],after=b and b['properties'],line=line,previous=prev))
-              print(kind,counts)
-              assert counts==expected
-              del old,new
-          pathlib.Path('data/changes-20261207-27.json').write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':'))+'\n')
+          node --test test-atlas.cjs
+          pip install playwright
+          python -m http.server 8000 >/tmp/server.log 2>&1 &
+          python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import json
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--enable-unsafe-swiftshader'])
+              for mobile in [False,True]:
+                  p=browser.new_page(viewport=dict(width=390 if mobile else 1280,height=850),ignore_https_errors=True)
+                  if mobile:p.add_init_script("const ctx=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return t==='webgl2'?null:ctx.call(this,t,...a)}")
+                  p.on('pageerror',lambda e: print('error',e))
+                  p.goto('http://127.0.0.1:8000/#changes',wait_until='domcontentloaded')
+                  p.wait_for_selector('.delta-total',timeout=45000)
+                  p.wait_for_function("map.getLayer('delta-hit')!=null")
+                  print(p.locator('#panel-changes').inner_text())
+                  assert p.locator('.delta-total b').inner_text()=='9,048'
+                  p.click('[data-net=rail]')
+                  assert p.locator('.delta-total b').inner_text()=='185'
+                  p.click('[data-state="1"]')
+                  assert p.locator('.delta-total b').inner_text()=='23'
+                  p.click('[data-action=next]')
+                  assert p.locator('#delta-details a').count()==1
+                  p.click('[data-action=reset]')
+                  p.click('#tab-map')
+                  assert not p.locator('#panel-changes').is_visible()
+                  p.click('#tab-changes')
+                  p.evaluate("setLang('ka')")
+                  assert p.locator('#tab-changes').inner_text()=='ცვლილებები'
+                  print('passed',mobile)
+                  p.close()
+              browser.close()
           PY
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/changes-20261207-27.json
-          git commit -m 'Export verified road and rail differences for 7–27 December'
-          git push origin "HEAD:$GITHUB_REF"
