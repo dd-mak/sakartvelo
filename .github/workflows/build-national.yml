@@ -20,27 +20,59 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install osmium
-      - name: Download Georgia OSM extract and boundary
+      - name: Download Georgia OSM extract
         run: |
           curl --fail --location --retry 3 https://download.geofabrik.de/europe/georgia-latest.osm.pbf -o /tmp/georgia.osm.pbf
-          mkdir -p data
-          curl -fL --retry 2 'https://raw.githubusercontent.com/wmgeolab/geoBoundaries/main/releaseData/gbOpen/GEO/ADM0/geoBoundaries-GEO-ADM0.geojson' -o data/boundary.geojson || true
-          if ! python -c 'import json; x=json.load(open("data/boundary.geojson")); assert x["type"]=="FeatureCollection" and x["features"]'; then
-            rm -f data/boundary.geojson
-            echo "::warning::Boundary unavailable; continue publishing roads"
-          fi
           test "$(wc -c </tmp/georgia.osm.pbf)" -gt 10000000
       - name: Build and validate snapshots
         run: |
+          cp -r data /tmp/baseline
           python build_national.py /tmp/georgia.osm.pbf
           python -c 'import json,pathlib; p=pathlib.Path("data"); m=json.loads((p/"meta.json").read_text()); assert all(m["files"][str(i)] for i in (1,2,3)); assert all(json.loads((p/f).read_text())["features"] for fs in m["files"].values() for f in fs)'
+          python build_snapshots.py /tmp/georgia.osm.pbf
+          node build_analytics.cjs
+          python build_local_roads.py
+          node --test test-atlas.cjs
+          python - <<'PY'
+          import json, pathlib, hashlib, datetime, os
+          def metrics(root):
+              def read(name): return json.loads((pathlib.Path(root)/name).read_text())
+              meta=read('meta.json')
+              stats=read('stats.json')
+              assert stats['updated']==meta['updated']==read('local-roads-grid.json')['updated']
+              roads=[f for group in meta['files'].values() for f in group]
+              rail=read('rail.geojson')['features']
+              rows={'Road ways':stats['national']['total']['ways'],'Road km':stats['national']['total']['km'],'Rail ways (all statuses)':len(rail),'Rail km (all statuses)':sum(f['properties']['km'] for f in rail),'Tbilisi POIs':len(read('tbilisi_pois.json'))}
+              for k,v in stats['national']['coverage'].items():
+                  rows[k+' usable km']=v['usable']['km']
+              def index(features):
+                  return {f['properties']['id']:hashlib.sha256(json.dumps(f,sort_keys=True,ensure_ascii=False).encode()).digest() for f in features}
+              return meta['updated'],rows,{'Roads':index(f for name in roads for f in read(name)['features']),'Railways':index(rail)}
+          a,x,old=metrics('/tmp/baseline')
+          b,y,new=metrics('data')
+          assert datetime.datetime.fromisoformat(b)>datetime.datetime.fromisoformat(a), (a,b)
+          lines=[f'# OSM snapshot changes from {a} to {b}', '', '|Metric|Before|After|Net change|','|---|---:|---:|---:|']
+          for k,v in x.items():
+              if k in list(x)[:5]: assert y[k]>0.90*v, k
+              fmt=',d' if isinstance(v,int) else ',.2f'
+              lines.append(f'|{k}|{v:{fmt}}|{y[k]:{fmt}}|{y[k]-v:+{fmt}}|')
+          lines+=['','|OSM ways|New IDs|Changed records|Missing IDs|','|---|---:|---:|---:|']
+          for k,p in old.items():
+              q=new[k]
+              lines.append(f'|{k}|{len(q.keys()-p.keys()):,}|{sum(p[i]!=q[i] for i in p.keys()&q.keys()):,}|{len(p.keys()-q.keys()):,}|')
+          lines+=['','Source: © OpenStreetMap contributors (ODbL), Geofabrik Georgia extract. Changes reflect exported tags and geometry. Splits, merges and reclassification can change IDs without physical construction or removal. POIs are counts only.']
+          report='\n'.join(lines)+'\n'
+          pathlib.Path('snapshot-changes.md').write_text(report)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out: print(report,file=out)
+          doc=pathlib.Path('README.md')
+          doc.write_text(doc.read_text().replace(a[:16].replace('T',' ')+' UTC in this build',b[:16].replace('T',' ')+' UTC in this build'))
+          PY
       - name: Publish validated snapshots
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/
+          git add data/ snapshot-changes.md README.md
           if ! git diff --cached --quiet; then
             git commit -m "Publish validated national OSM snapshots"
-            git pull --rebase origin main
-            git push origin HEAD:main
+            git push origin "HEAD:$GITHUB_REF"
           fi
