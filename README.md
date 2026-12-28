@@ -4,6 +4,8 @@ A bilingual OpenStreetMap street atlas and urban analysis tool for Georgia, insp
 
 **[Open Sakartvelo](https://dd-mak.github.io/sakartvelo/)** in your browser; nothing to install.
 
+[OSM changes from 7 to 27 December 2026](snapshot-changes.md)
+
 **Local development preview:** Download and extract the repository ZIP. On Windows, double-click **Start-Sakartvelo.cmd** with Python 3 installed. On other systems run `python3 preview.py`. The preview only listens on your computer; close the launcher or press Ctrl+C to stop it. Open the URL printed in the terminal if your browser does not open. Opening `index.html` directly is not supported.
 
 ## What to try
